@@ -8,7 +8,7 @@ Turn your games, apps and websites into a small, walkable arcade. Each project g
 
 ## Start with links
 
-**[Download the offline builder](https://github.com/TheDudeCommits/playable-portfolio/raw/refs/heads/main/skills/playable-portfolio/assets/playable-portfolio.html)** and open it in a browser. Name the room, add your project URLs and choose **Save arcade**. Open the resulting `arcade.html` or upload it as `index.html`. The editor and renderer are built into the file. There are no accounts, API keys or CDN requests. Linked projects open in new tabs and need their usual network connection.
+**[Download the offline builder](https://github.com/TheDudeCommits/playable-portfolio/releases/latest/download/playable-portfolio.html)** and open it in a browser. Name the room, add your project URLs and choose **Save arcade**. Open the resulting `arcade.html` or upload it as `index.html`. The editor and renderer are built into the file. There are no accounts, API keys or CDN requests. Linked projects open in new tabs and need their usual network connection.
 
 ## Build with an agent
 
@@ -18,7 +18,7 @@ Install the [skill](skills/playable-portfolio/SKILL.md) in a client that support
 npx skills add TheDudeCommits/playable-portfolio --skill playable-portfolio
 ```
 
-For a manual install, copy the whole `skills/playable-portfolio` folder into your client's skills directory. Start a new session if needed. Then give the agent a folder or project links.
+For a manual install, [download the skill ZIP](https://github.com/TheDudeCommits/playable-portfolio/releases/latest/download/playable-portfolio.zip) and extract the `playable-portfolio` folder into your client's skills directory. Start a new session if needed. Then give the agent a folder or project links.
 
 > Use $playable-portfolio to make a room called Night Shift from my games in ./web-builds and the tools in ./apps. Feature my racing game first. Preview the arcade on desktop and mobile.
 
