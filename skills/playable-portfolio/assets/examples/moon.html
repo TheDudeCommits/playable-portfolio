@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Moonshot</title>
+  <style>
+    body {
+      margin: 0;
+      background: #160e32;
+      color: #ffeed6;
+      font: 700 16px system-ui;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100vw;
+      height: 100svh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    div {
+      position: absolute;
+      inset: 5% 6% auto;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    p {
+      position: absolute;
+      inset: auto 5% 4%;
+      text-align: center;
+      pointer-events: none;
+    }
+    b {
+      letter-spacing: 0.1em;
+    }
+  </style>
+  <canvas aria-label="Launch a comet at the illuminated moon"></canvas>
+  <div><b>MOONSHOT</b><span>0 moons</span></div>
+  <p>Hold to aim. Release to launch.<br />Or use the arrow keys and Space.</p>
+  <script>
+    const cv = document.querySelector('canvas'),
+      c = cv.getContext('2d');
+    const tau = Math.PI * 2;
+    let u,
+      w,
+      h,
+      score = 0,
+      angle = -0.93,
+      speed = 0.87,
+      moon = [0.75, 0.26],
+      flying,
+      aim,
+      stamp;
+    function resize() {
+      const r = Math.min(2, devicePixelRatio);
+      w = innerWidth;
+      h = innerHeight;
+      u = Math.min(w, h);
+      cv.width = w * r;
+      cv.height = h * r;
+      c.setTransform(r, 0, 0, r, 0, 0);
+      render();
+    }
+    function dot(x, y, r, color) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(x, y, r, 0, tau);
+      c.fill();
+    }
+    function render() {
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#110c35');
+      g.addColorStop(0.6, '#6a387b');
+      g.addColorStop(1, '#ff7a71');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 200; i++)
+        dot(
+          (((i * 941.24) % 527) / 527) * w,
+          (((i * 112.14) % 135) / 135) * h,
+          1 + (i % 3) * 0.43,
+          '#ffe1c597',
+        );
+      for (let j = 0; j < 3; j++) {
+        c.fillStyle = ['#693265', '#412045', '#221530'][j];
+        for (let x = 0; x < w; x += 2)
+          c.fillRect(
+            x,
+            h * (0.64 + 0.117 * j) + Math.sin(x * 0.013 + j) * h * 0.055 + Math.sin(x * 0.053) * 7,
+            2,
+            h,
+          );
+      }
+      const mx = moon[0] * w,
+        my = moon[1] * h,
+        r = u * 0.079;
+      c.shadowColor = '#ff8f8c';
+      c.shadowBlur = 46;
+      dot(mx, my, r, '#ffdda4');
+      c.shadowBlur = 0;
+      dot(mx - r * 0.43, my - r * 0.33, r * 0.18, '#fbc685');
+      dot(mx + r * 0.35, my + r * 0.39, r * 0.28, '#fbc685');
+      const x = w * 0.14,
+        y = h * 0.75;
+      for (let i = 0; i < 14 && !flying; i++) {
+        const t = i * 0.037;
+        dot(
+          x + w * Math.cos(angle) * speed * t,
+          y + h * (Math.sin(angle) * speed * t + 0.18 * t * t),
+          2.15,
+          '#fff9e4',
+        );
+      }
+      dot(x, y, u * 0.023, '#eb74a2');
+      if (flying) {
+        for (let i = 0; i < 13; i++)
+          dot(
+            flying.x - flying.dx * i * 0.009,
+            flying.y - flying.dy * i * 0.009,
+            u * (0.015 - i * 0.0011),
+            '#ffe6be',
+          );
+      }
+    }
+    function step(ms) {
+      const dt = Math.min(0.04, (ms - stamp) / 1000);
+      stamp = ms;
+      const f = flying;
+      f.x += f.dx * dt;
+      f.y += f.dy * dt;
+      f.dy += h * 0.36 * dt;
+      if (Math.hypot(f.x - w * moon[0], f.y - h * moon[1]) < u * 0.092) {
+        flying = null;
+        score++;
+        document.querySelector('span').textContent = score + (score === 1 ? ' moon' : ' moons');
+        moon = [0.49 + Math.random() * 0.36, 0.19 + Math.random() * 0.38];
+      } else if (f.y > h || f.x > w || f.x < 0) flying = null;
+      render();
+      if (flying) requestAnimationFrame(step);
+    }
+    function fire() {
+      if (flying) return;
+      flying = {
+        x: w * 0.14,
+        y: h * 0.75,
+        dx: w * Math.cos(angle) * speed,
+        dy: h * Math.sin(angle) * speed,
+      };
+      document.querySelector('p').hidden = true;
+      stamp = performance.now();
+      requestAnimationFrame(step);
+    }
+    function aimAt(e) {
+      angle = Math.atan2(e.clientY / h - 0.75, e.clientX / w - 0.14);
+      render();
+    }
+    cv.onpointerdown = (e) => {
+      cv.setPointerCapture(e.pointerId);
+      aim = true;
+      aimAt(e);
+    };
+    cv.onpointermove = (e) => {
+      if (aim) aimAt(e);
+    };
+    cv.onpointerup = (e) => {
+      if (aim) {
+        aim = false;
+        fire();
+      }
+    };
+    cv.onpointercancel = () => (aim = false);
+    onkeydown = (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') angle -= 0.036;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') angle += 0.036;
+      if (e.code === 'Space' || e.code === 'Enter') fire();
+      render();
+    };
+    onresize = resize;
+    resize();
+  </script>
+</html>

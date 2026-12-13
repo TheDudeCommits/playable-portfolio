@@ -1,0 +1,86 @@
+<!-- studio -->
+<template id="studio">
+  <style>
+    #setup{position:relative;display:grid;place-items:center;min-height:100svh;padding:24px 14px;background:radial-gradient(ellipse at top,#452133,transparent 59%),#110e19}
+    #setup form{max-width:690px;width:100%;float:none;display:block;padding:clamp(18px,5vw,40px);background:linear-gradient(143deg,#2a1d28,#14121f);border:1px solid #ffeac025;border-radius:22px;box-shadow:0 25px 80px #0805109a}
+    #setup h1{color:#ffedc9;font-weight:900;font-style:italic;font-size:clamp(33px,7vw,50px);margin:6px 0 8px}
+    #setup p{font-size:14px;line-height:1.5;color:#d5bdc9;font-weight:450;margin:4px 0 24px}
+    #setup :is(input,select){border-radius:9px;border:1px solid #ffe6ce41;padding:12px;min-width:0;background:#100e18;color:#fff5e3;font:500 16px system-ui}
+    #setup button{font:650 14px/1.3 system-ui;width:auto;padding:9px 16px;box-shadow:none}
+    #setup label{display:grid;gap:6px;margin-bottom:22px}
+    #setup fieldset{display:grid;grid-template-columns:1fr 92px 44px;gap:7px;min-width:0;padding:0;margin:10px 0 19px;border:none}
+    #setup fieldset button{padding:0;width:44px;font-size:21px}
+    #setup [type=url]{grid-column:1/-1}
+    #setup footer{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:26px}
+    #setup [type=submit]{background:#ffd79a;color:#200d19}
+    #setup output{display:block;color:#81e0c5;font-size:14px;margin-top:12px}
+  </style>
+  <div id="setup">
+    <form>
+      <small>Playable Portfolio &nbsp; / &nbsp; 01</small>
+      <h1>Build your arcade</h1>
+      <p>Give each game or app a cabinet. Save a single HTML file to open or host anywhere. Everything stays in this browser.</p>
+      <label>Neon sign<input id="signText" required maxlength="32" value="Night Shift"></label>
+      <small>Cabinets</small>
+      <div id="rows"></div>
+      <footer>
+        <button type="button" id="add">+ Add a cabinet</button>
+        <button type="submit">Save arcade ↓</button>
+      </footer>
+      <output role="status"></output>
+    </form>
+  </div>
+</template>
+<template id="row">
+  <fieldset>
+    <input aria-label="Cabinet title" required maxlength="48" placeholder="Project name">
+    <select aria-label="Cabinet type"><option value="game">Game</option><option value="app">App</option></select>
+    <button type="button" aria-label="Remove cabinet">×</button>
+    <input aria-label="Project link" type="url" required placeholder="https://…" pattern="https?://.+">
+  </fieldset>
+</template>
+<script id="maker">
+document.addEventListener('DOMContentLoaded', () => {
+  const $=id=>document.getElementById(id);
+  // Capture the pristine document before mounting any editable controls.
+  const original=document.documentElement.cloneNode(true);
+  original.querySelectorAll('#maker,#studio,#row').forEach(n=>n.remove());
+  document.querySelector('main').hidden=true;
+  document.body.append($('studio').content.cloneNode(true));
+  const form=$('setup').querySelector('form');
+  function add(){
+    const block=$('row').content.cloneNode(true).firstElementChild;
+    block.querySelector('button').onclick=()=>{
+      if($('rows').childElementCount>1)block.remove();
+      else block.querySelector('input').focus();
+    };
+    $('rows').append(block);
+    block.querySelector('input').focus();
+  }
+  add();$('add').onclick=add;$('signText').focus();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const projects=[];
+    for(const row of $('rows').children) {
+      const [name,link]=row.querySelectorAll('input');
+      let url;
+      try{url=new URL(link.value)}catch{}
+      if(!url||url.username||url.password||!['https:','http:'].includes(url.protocol)){
+        link.setCustomValidity('Use an HTTP or HTTPS link without credentials.');
+        link.oninput=()=>link.setCustomValidity('');
+        link.reportValidity();return;
+      }
+      projects.push({title:name.value.trim()||url.hostname,url:url.href,kind:row.querySelector('select').value});
+    }
+    const title=$('signText').value.trim()||'Arcade';
+    original.querySelector('title').textContent=title;
+    original.querySelector('#data').textContent=JSON.stringify({title,projects}).replace(/</g,'\\u003c');
+    const blob=new Blob(['<!doctype html>\n',original.outerHTML],{type:'text/html;charset=utf-8'});
+    const anchor=document.createElement('a');
+    anchor.download='arcade.html';anchor.href=URL.createObjectURL(blob);
+    anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),15000);
+    form.querySelector('output').textContent='Open arcade.html to visit your room.';
+  };
+});
+</script>
+<!-- /studio -->

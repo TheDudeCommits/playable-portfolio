@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Iris</title>
+  <style>
+    body {
+      background: #090f20;
+      color: #def9ee;
+      margin: 0;
+      font: 600 15px system-ui;
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+    }
+    canvas {
+      width: min(100vw, 78svh);
+      touch-action: none;
+      cursor: crosshair;
+    }
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    input {
+      width: min(23vw, 165px);
+      vertical-align: middle;
+      accent-color: #75e1c8;
+    }
+    a {
+      background: #75e1c8;
+      padding: 10px 18px;
+      color: #141728;
+      border-radius: 40px;
+      text-decoration: none;
+    }
+  </style>
+  <canvas aria-label="Drag to shape the print" width="1400" height="1400"></canvas>
+  <div>
+    <b>IRIS</b><label>Petals <input type="range" min="2" max="21" value="7" /></label
+    ><label>Hue <input type="range" max="360" value="166" /></label>
+    <a download="iris.png" href="#">Save PNG ↓</a>
+  </div>
+  <script>
+    const cv = document.querySelector('canvas'),
+      [p, h] = document.querySelectorAll('input'),
+      c = cv.getContext('2d');
+    let x = 0.63,
+      y = 0.26;
+    function draw() {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = '#090f20';
+      c.fillRect(0, 0, 1400, 1400);
+      c.translate(700, 700);
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 216; i++) {
+        const a = (i * Math.PI) / 108;
+        c.strokeStyle = 'hsla(' + (+h.value + 44 * Math.sin(a)) + ',84%,56%,.45)';
+        c.lineWidth = 1.95;
+        c.beginPath();
+        c.ellipse(
+          Math.cos(a * p.value) * x * 210,
+          Math.sin(a * p.value) * x * 210,
+          91 + y * 308,
+          375,
+          a,
+          0,
+          Math.PI * 2,
+        );
+        c.stroke();
+      }
+      c.globalCompositeOperation = 'source-over';
+    }
+    function drag(e) {
+      const r = cv.getBoundingClientRect();
+      x = (e.clientX - r.left) / r.width;
+      y = Math.max(0, (e.clientY - r.top) / r.height);
+      draw();
+    }
+    cv.onpointerdown = (e) => {
+      cv.setPointerCapture(e.pointerId);
+      drag(e);
+    };
+    cv.onpointermove = (e) => {
+      if (e.buttons) drag(e);
+    };
+    p.oninput = h.oninput = draw;
+    document.querySelector('a').onclick = (e) => (e.currentTarget.href = cv.toDataURL());
+    draw();
+  </script>
+</html>

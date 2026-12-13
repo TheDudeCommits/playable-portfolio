@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.jpg binary
+*.webp binary
+*.png binary
+skills/playable-portfolio/assets/playable-portfolio.html linguist-generated=true
