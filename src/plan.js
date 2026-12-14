@@ -16,6 +16,9 @@ globalThis.nightPlan = function (T) {
     ivory = 0xe7ce9e,
     red = 0x922a22,
     iron = 0x39343b;
+  let extra = null,
+    section = 'fixed',
+    printIndex = 2;
   let root = 'bay',
     matrix = new T.Matrix4();
   function local(x, y, z, ry, f, rx = 0, rz = 0) {
@@ -26,6 +29,10 @@ globalThis.nightPlan = function (T) {
     matrix = keep;
   }
   function once(k, build) {
+    if (extra && !cache.has(k)) {
+      const g = build();
+      return g.index ? g.toNonIndexed() : g;
+    }
     if (!cache.has(k)) {
       let g = build();
       if (g.index) g = g.toNonIndexed();
@@ -36,7 +43,11 @@ globalThis.nightPlan = function (T) {
   // Each piece has a local frame, material key, sRGB stock colour, scale and light chart.
   function add(kind, key, c, x, y, z, w, h, d, rot = 0, geo = null, lit = true) {
     const m = matrix.clone().multiply(new T.Matrix4().makeRotationX(rot).setPosition(x, y, z));
-    const part = { root, kind, key, c, m, w, h, d, geo, lit, patches: [] };
+    const part = { root, kind, key, c, m, w, h, d, geo, lit, patches: [], section };
+    if (extra) {
+      extra.push(part);
+      return part;
+    }
     parts.push(part);
     (spaces[root] ??= []).push(part);
     return part;
@@ -153,7 +164,7 @@ globalThis.nightPlan = function (T) {
   }
   function artwork(name, x, y, z, w, h) {
     box('oak', 0x513322, x, y, z, w + 0.036, h + 0.036, 0.024, 0.004);
-    panel('print:' + name, 0xdad1bc, x, y, z + 0.014, w, h);
+    panel('frame:' + printIndex++, 0xdad1bc, x, y, z + 0.014, w, h);
     for (const s of [-1, 1])
       for (const d of [-1, 1])
         drum('metal', gold, x + s * (w / 2 - 0.012), y + d * (h / 2 - 0.014), z + 0.016, 0.005, 0.003, H);
@@ -246,6 +257,7 @@ globalThis.nightPlan = function (T) {
       ball('paint', color, x, y + 0.014, z, r * 0.93, 0.008, r * 0.93);
       ring('rubber', 0x231d1e, x, y + 0.013, z, r * 0.92, 0.0019, H);
     }
+    section = 'gear';
     if (i === 0) {
       // Three-spoke racing assembly, with a separate gated shifter.
       box('rubber', 0x130f12, 0.015, 1.016, 0.428, 0.135, 0.11, 0.21, 0.019);
@@ -336,6 +348,7 @@ globalThis.nightPlan = function (T) {
         }
       }
     }
+    section = 'fixed';
     for (let k = -1; k <= 1; k += 2) button(k * 0.044, 0.301, 0xe7ddc2, 0.021);
   }
 
@@ -392,6 +405,7 @@ globalThis.nightPlan = function (T) {
       return g;
     });
     for (const s of [-1, 1]) {
+      section = 'pattern';
       add('side', 'label:side' + i, white, s * 0.504, 0, 0, 1, 1, 1, 0, shape).outside = s;
       for (let k = 0; k < profile.length; k++) {
         let [z, y] = profile[k],
@@ -399,6 +413,7 @@ globalThis.nightPlan = function (T) {
         bar('paint', rim, [s * 0.507, y, z], [s * 0.507, ny, nz], 0.015);
         ball('paint', rim, s * 0.507, y, z, 0.015);
       }
+      section = 'fixed';
       for (const t of [-1, 1]) {
         box('rubber', 0x131216, s * 0.464, 0.033, t * 0.3, 0.089, 0.06, 0.09, 0.009);
         box('metal', 0xb58a56, 0, 1.87 + y + t * 0.124, depth + 0.023, 1.002, 0.009, 0.011);
@@ -451,9 +466,11 @@ globalThis.nightPlan = function (T) {
       [0.43, 0.008, -0.86],
       [0.45, 0.147, -0.89],
     ]);
+    section = 'pattern';
     if (i === 0) car(top + 0.036);
     if (i === 1) observatory(top + 0.036);
     if (i === 2) retro(top + 0.036);
+    section = 'fixed';
   }
   function car(y) {
     local(0, y, 0, 0, () => {
@@ -854,8 +871,9 @@ globalThis.nightPlan = function (T) {
           bar('metal', steel, [s * w * 0.372, h * 0.5, 0], [s * w * 0.372, 3.222 - y, 0], 0.004);
           bar('oak', 0x925e37, [-w * 0.544, s * h * 0.5, 0], [w * 0.544, s * h * 0.5, 0], 0.014);
         }
-        panel('print:' + name, white, 0, 0, 0.001, w, h);
-        local(0, 0, -0.005, PI, () => panel('print:' + name, ivory, 0, 0, 0, w, h));
+        const print = 'frame:' + (x < 0 ? 0 : 1);
+        panel(print, white, 0, 0, 0.001, w, h);
+        local(0, 0, -0.005, PI, () => panel(print, ivory, 0, 0, 0, w, h));
       },
       0,
       x * 0.021,
@@ -1116,5 +1134,35 @@ globalThis.nightPlan = function (T) {
     g.setAttribute('bake', new T.BufferAttribute(dst, 2));
     return g;
   }
-  return { parts, spaces, expand, size, height: top + height, locations, angles };
+  // Fitted pieces are assembled in the cabinet's own frame. They use live
+  // lighting and never allocate or repack any of the fixed light charts.
+  function assemble(f) {
+    const drawn = [];
+    extra = drawn;
+    try {
+      f({
+        add,
+        box,
+        bar,
+        ball,
+        drum,
+        wire,
+        ring,
+        panel,
+        decal,
+        litPrint,
+        bolt,
+        local,
+        robot,
+        portable,
+        retro,
+        car,
+        observatory,
+      });
+    } finally {
+      extra = null;
+    }
+    return drawn;
+  }
+  return { parts, spaces, expand, assemble, size, height: top + height, locations, angles };
 };

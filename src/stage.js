@@ -40,68 +40,100 @@ window.makeStage = function (canvas, catalog, api) {
         }
       }),
   );
-  const { stock, cabinet } = finishes(T, textures, lens, art, catalog.title);
-  // No scene rendering with incomplete lightmaps. Images are data URLs inside the file.
-  Promise.all(images).then(() => {
-    ready = true;
-    dirty = true;
-  });
-  // Build each unique section only once; repeated bays share the same GPU buffers.
+  const { stock, cabinet, print } = finishes(T, textures, lens, art, catalog.title);
   const templates = new Map(),
     units = new Map(),
-    groups = new Map();
-  function drawing(name) {
-    if (templates.has(name)) return templates.get(name);
+    groups = new Map(),
+    framed = new Map();
+  const gallery = catalog.decor?.posters ?? ['rain', 'kobe', 'club', 'asakusa', 'carp', 'takashimaya'];
+  const keepsakes = catalog.decor?.memorabilia ?? [
+    'bonsai',
+    'camera',
+    'pocket',
+    'vinyl',
+    'robot',
+    'trophy',
+    'headphones',
+    'daruma',
+  ];
+  function finishPrint(number, bay) {
+    const id = gallery[(number + bay * 4) % gallery.length];
+    const key = id + ':' + (number < 2);
+    if (!framed.has(key)) {
+      const picture = textures[id]?.image;
+      const mat = picture
+        ? print(art.frame(picture, number < 2 ? 0.727 : 0.675), number < 2 ? 0.098 : 0.058)
+        : stock('print:rain');
+      framed.set(key, mat);
+    }
+    return framed.get(key);
+  }
+  function drawing(name, custom = null) {
+    if (!custom && templates.has(name)) return templates.get(name);
     const parts = new Map(),
       result = new Map();
-    for (const part of plan.spaces[name]) {
+    const slot = name.startsWith('slot'),
+      model = slot ? Number(name[4]) : 0;
+    const inverse = slot
+      ? new T.Matrix4()
+          .makeRotationY(angles[model])
+          .setPosition(locations[model][0], 0, locations[model][1])
+          .invert()
+      : null;
+    const key = name.split('/')[0];
+    for (const part of custom || plan.spaces[key]) {
+      if (slot && (part.section === 'pattern' || (part.section === 'gear' && !name.endsWith('/hardware'))))
+        continue;
       const g = plan.expand(part),
         n = g.attributes.position.count;
+      if (inverse) g.applyMatrix4(inverse);
       const a = new Float32Array(n * 3),
-        rgb = new T.Color(part.c);
+        rgb = new T.Color(part.key.startsWith('body') ? 0xffffff : part.c);
       for (let i = 0; i < n; i++) rgb.toArray(a, i * 3);
       g.setAttribute('color', new T.BufferAttribute(a, 3));
       if (!parts.has(part.key)) parts.set(part.key, []);
       parts.get(part.key).push(g);
     }
     for (const [key, arr] of parts) result.set(key, arr.length === 1 ? arr[0] : T.mergeGeometries(arr));
-    templates.set(name, result);
+    if (!custom) templates.set(name, result);
     return result;
   }
-  function construct(parent, name, unit) {
-    const group = new T.Group();
-    for (const [key, buffer] of drawing(name)) {
+  function buildMeshes(group, buffers, unit, bay = 0) {
+    for (const [key, buffer] of buffers) {
       let mat;
       if (unit && key.startsWith('tube')) mat = unit.screenMat;
       else if (unit && key.startsWith('lamp:title')) mat = unit.marquee;
       else if (unit && key.startsWith('label:side')) mat = unit.side;
+      else if (unit && key.startsWith('label:deck')) mat = unit.panel;
+      else if (unit && key.startsWith('label:guide')) mat = unit.guide;
+      else if (unit && key === 'iconFace') mat = unit.icon;
+      else if (unit && key.startsWith('body')) mat = unit.body;
+      else if (key.startsWith('frame:')) mat = finishPrint(Number(key.slice(6)), bay);
       else mat = stock(key);
       const mesh = new T.Mesh(buffer, mat);
       if (key === 'floor') lens.floors.push(mesh);
       if (unit && mat === unit.screenMat) unit.screen = mesh;
       group.add(mesh);
     }
+  }
+  function construct(parent, name, bay = 0) {
+    const group = new T.Group();
+    buildMeshes(group, drawing(name), null, bay);
     parent.add(group);
     return group;
   }
+  const duplicates = new Map();
   const spots = items.map((p, i) => {
     const floor = Math.floor(i / 4),
-      room = items.length - floor * 4;
-    const k = room === 3 ? [0, 2, 1][i % 4] : i % 4;
-    const [x, z] = locations[k];
-    const byName = { racing: 0, orbit: 1, keyboard: 2, joystick: 3 };
-    const drive =
-      /\b(redline|racer|drive|drift|kart|rally|turbo|racing|race|gp|overtake|road|motor|speedway)\b/i;
-    const model =
-      byName[p.cabinet] ?? (p.kind === 'app' ? 2 : drive.test(p.title) ? 0 : k === 1 || k === 2 ? 1 : 3);
-    return { p, i, k, model, x, z: z - depth * floor, angle: angles[k], floor };
+      room = items.length - floor * 4,
+      k = room === 3 ? [0, 2, 1][i % 4] : i % 4;
+    const [x, z] = locations[k],
+      key = p.title + '|' + p.kind;
+    const variant = duplicates.get(key) || 0;
+    duplicates.set(key, variant + 1);
+    return { p, i, k, x, z: z - depth * floor, angle: angles[k], floor, variant };
   });
-  construct(scene, 'front');
-  if (items.length > 1) construct(scene, 'shirt');
-  if (spots[0].model === 0) construct(scene, 'coffee');
-  construct(scene, 'back').position.z = -extra;
   let playing = null;
-  // Rotate from the model's workshop station to its real aisle position.
   function placeAt(group, source, target) {
     if (source === target) return group;
     group.rotation.y = angles[target] - angles[source];
@@ -109,43 +141,92 @@ window.makeStage = function (canvas, catalog, api) {
     group.position.set(locations[target][0], 0, locations[target][1]).sub(offset);
     return group;
   }
+  function readImage(url) {
+    if (!url) return null;
+    return new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => {
+        console.warn('Using fallback artwork');
+        resolve(null);
+      };
+      image.src = url;
+    });
+  }
   function install(g, spot) {
-    const { i, p, k, model } = spot;
-    const poster = art.image(p, model === 0 ? 0 : model === 2 ? 1 : model === 1 ? 2 : 3);
-    const { tube, marquee, side } = cabinet(p, i, poster);
-    const unit = { spot, p, screenMat: tube, poster, marquee, side };
-    unit.group = placeAt(construct(g, 'slot' + model, unit), model, k);
-    construct(g, 'seat' + k);
+    const { i, p, k, variant } = spot;
+    const group = new T.Group();
+    group.position.set(locations[k][0], 0, locations[k][1]);
+    group.rotation.y = angles[k];
+    g.add(group);
+    const unit = { spot, p, group };
     units.set(i, unit);
-    if (p.poster)
-      loader.load(
-        p.poster,
-        (map) => {
-          if (units.get(i) !== unit) {
-            map.dispose();
-            return;
-          }
-          const mounted = art.mount(map.image);
-          if (tube.emissiveMap === unit.poster) tube.emissiveMap = mounted;
-          unit.poster.dispose();
-          unit.poster = mounted;
-          for (const label of [marquee, side]) label.map.dispose();
-          marquee.map = art.marquee(p, i, map.image);
-          side.map = art.jacket(p, i, map.image);
-          map.dispose();
-          dirty = reflected = true;
-        },
-        undefined,
-        () => console.warn('Using the printed fallback for', p.title),
+    construct(g, 'seat' + k);
+    function fit([picture, logo, strip, emblem, artwork]) {
+      if (units.get(i) !== unit) return;
+      const design = cabinetStudio.design(p, artwork || picture || strip || emblem, logo, variant),
+        model = design.model;
+      if (emblem && !design.emblem) {
+        design.icon = iconSign(T, emblem);
+        if (design.icon) {
+          unit.icon = print(art.badge(emblem), 0.64);
+          unit.icon.alphaTest = 0.4;
+        }
+      }
+      const poster =
+        picture || artwork
+          ? art.mount(picture || artwork)
+          : art.titleCard(p, design, logo || strip || emblem);
+      const materials = cabinet(
+        p,
+        i,
+        poster,
+        design,
+        artwork || picture || emblem || poster.image,
+        logo,
+        strip,
       );
+      Object.assign(unit, materials, { poster, screenMat: materials.tube });
+      group.scale.set(design.width, design.height, design.depth);
+      const builtIn = ['wheel', 'keys', 'sticks'].includes(design.controls);
+      const chassis = 'slot' + model + (builtIn ? '/hardware' : '');
+      buildMeshes(group, drawing(chassis), unit);
+      unit.custom = drawing('custom', machineShop(T, plan, design));
+      buildMeshes(group, unit.custom, unit);
+      if (i === 0 && model === 0) {
+        const cup = construct(g, 'coffee');
+        cup.position.set(locations[0][0] * (1 - design.width), 0, 0);
+        cup.scale.set(design.width, design.height, design.depth);
+      }
+      dirty = reflected = true;
+    }
+    if (!p.poster && !p.logo && !p.marquee && !p.emblem && !p.artwork) {
+      fit([]);
+      return;
+    }
+    return Promise.all([
+      readImage(p.poster),
+      readImage(p.logo),
+      readImage(p.marquee),
+      readImage(p.emblem),
+      readImage(p.artwork),
+    ]).then(fit);
   }
   function drop(b) {
     const group = groups.get(b);
     for (const [i, u] of units) {
       if (u.spot.floor !== b) continue;
       if (playing === u) stop();
-      for (const obj of [u.marquee.map, u.side.map, u.poster, u.screenMat, u.marquee, u.side])
-        obj.dispose();
+      if (u.custom) {
+        for (const buffer of u.custom.values()) buffer.dispose();
+        for (const mat of [u.marquee, u.side, u.panel, u.guide, u.body, u.screenMat, u.icon].filter(
+          Boolean,
+        )) {
+          mat.map?.dispose();
+          mat.dispose();
+        }
+        u.poster.dispose();
+      }
       units.delete(i);
     }
     group.traverse((mesh) => {
@@ -155,6 +236,7 @@ window.makeStage = function (canvas, catalog, api) {
     groups.delete(b);
     scene.remove(group);
   }
+  const opening = [];
   let lastBay = -1;
   function populate(z) {
     const here = clamp(Math.round((-z - 0.5) / depth), 0, bays - 1);
@@ -168,10 +250,14 @@ window.makeStage = function (canvas, catalog, api) {
       g.position.z = -b * depth;
       groups.set(b, g);
       scene.add(g);
-      construct(g, 'bay');
+      construct(g, 'bay', b);
       const occupied = new Set();
       for (const spot of spots.slice(b * 4, b * 4 + 4)) {
-        install(g, spot);
+        const pending = install(g, spot);
+        if (pending) {
+          if (!ready) opening.push(pending);
+          else pending.catch(graphicsFailure);
+        }
         occupied.add(spot.k);
       }
       for (let k = 0; k < 4; k++)
@@ -237,7 +323,8 @@ window.makeStage = function (canvas, catalog, api) {
   function preview(unit) {
     if (playing === unit) return;
     stop();
-    if (!unit?.p.clip || unit.failed || reduced || navigator.connection?.saveData) return;
+    if (!unit?.screenMat || !unit?.p.clip || unit.failed || reduced || navigator.connection?.saveData)
+      return;
     const video = document.createElement('video');
     video.loop = video.muted = video.playsInline = true;
     // Repaint still views only as the decoder supplies new frames.
@@ -286,14 +373,14 @@ window.makeStage = function (canvas, catalog, api) {
   function view(i) {
     const s = spots[i],
       narrow = innerWidth < innerHeight * 0.8;
-    const r = narrow ? 2.35 : 2.444;
+    const r = narrow ? 2.42 : 2.525;
     const off = s.x < 0 ? -0.291 : 0.291;
     const yaw = s.angle + Math.atan2(off, r);
     return {
       x: s.x + r * Math.sin(s.angle) + off * Math.cos(s.angle),
-      y: 1.391,
+      y: 1.457,
       z: s.z + r * Math.cos(s.angle) - off * Math.sin(s.angle),
-      pitch: -0.054,
+      pitch: -0.007,
       yaw,
       focus: r - 0.27,
     };
@@ -344,8 +431,24 @@ window.makeStage = function (canvas, catalog, api) {
     dirty = reflected = true;
   }
   resize();
-  populate(cam.z);
-  lights();
+  function graphicsFailure(err) {
+    console.warn('Could not assemble room', err);
+    api.flat();
+  }
+  Promise.all(images)
+    .then(async () => {
+      construct(scene, 'front');
+      if (items.length > 1) construct(scene, 'shirt');
+      construct(scene, 'back').position.z = -extra;
+      const dressing = plan.assemble((tools) => collectibles(tools, keepsakes, extra));
+      buildMeshes(scene, drawing('keepsakes', dressing));
+      populate(cam.z);
+      lights();
+      await Promise.all(opening);
+      opening.length = 0;
+      ready = dirty = reflected = true;
+    })
+    .catch(graphicsFailure);
   addEventListener('resize', resize);
   canvas.addEventListener('webglcontextlost', api.flat);
   addEventListener('keydown', (e) => {

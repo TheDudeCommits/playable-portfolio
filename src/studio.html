@@ -2,7 +2,7 @@
 <template id="studio">
   <style>
     #setup{position:relative;display:grid;place-items:center;min-height:100svh;padding:24px 14px;background:radial-gradient(ellipse at top,#452133,transparent 59%),#110e19}
-    #setup form{max-width:690px;width:100%;float:none;display:block;padding:clamp(18px,5vw,40px);background:linear-gradient(143deg,#2a1d28,#14121f);border:1px solid #ffeac025;border-radius:22px;box-shadow:0 25px 80px #0805109a}
+    #setup form{max-width:800px;width:100%;float:none;display:block;padding:clamp(18px,5vw,40px);background:linear-gradient(143deg,#2a1d28,#14121f);border:1px solid #ffeac025;border-radius:22px;box-shadow:0 25px 80px #0805109a}
     #setup h1{color:#ffedc9;font-weight:900;font-style:italic;font-size:clamp(33px,7vw,50px);margin:6px 0 8px}
     #setup p{font-size:14px;line-height:1.5;color:#d5bdc9;font-weight:450;margin:4px 0 24px}
     #setup :is(input,select){border-radius:9px;border:1px solid #ffe6ce41;padding:12px;min-width:0;background:#100e18;color:#fff5e3;font:500 16px system-ui}
@@ -17,18 +17,68 @@
     #setup footer{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:26px}
     #setup [type=submit]{background:#ffd79a;color:#200d19}
     #setup output{display:block;color:#81e0c5;font-size:14px;margin-top:12px}
+    #setup details{margin-top:14px;border-top:1px solid #ffe9c522;padding-top:11px;grid-column:1/-1}
+    #setup summary{cursor:pointer;padding:7px 2px;font-size:16px;color:#ffdfae}
+    #setup summary small{float:right;letter-spacing:.06em;color:#ceb3a5}
+    #setup fieldset{background:#0d0a1359;border:1px solid #ffe7c326;border-radius:13px;padding:12px;grid-template-columns:minmax(0,1fr) 96px 44px}
+    #setup fieldset details{margin:2px 0;padding:3px 0 0;border:0;min-width:0}
+    #setup fieldset summary{font-size:14px}
+    #setup details p{margin:8px 0 12px;font-size:13px}
+    #setup .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:10px;margin:14px 0}
+    #setup .options label{font-size:13px;color:#d8c7bd;min-width:0;margin:0;align-content:start}
+    #setup .options select{padding:10px 4px;font-size:14px}
+    #setup .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(90px,100%),1fr));gap:7px;margin:12px 0 16px}
+    #setup .sheet button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:5px 4px 6px;position:relative;font-size:12px;line-height:1.15;width:100%;border-radius:10px;color:#d9ced3;background:#110d1a;overflow:hidden}
+    #setup .sheet button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffc273;background:linear-gradient(#362639,#4b3028);color:#ffe3b8;border-color:#ffa954}
+    #setup .sheet button:hover{border-color:#ffd99e;background-color:#382930}
+    #setup .sheet img,#setup .sheet i{width:98%;aspect-ratio:1;object-fit:contain;pointer-events:none}
+    #setup .sheet i{background-size:600% 700%;background-image:var(--pieces)}
+    #setup .sheet img{aspect-ratio:.77}
+    #setup .sheet b{position:absolute;left:4px;top:4px;padding:3px 6px;border-radius:5px;background:#ffd491;color:#251221;box-shadow:0 1px 4px #0009}
+    #setup .sheet b:empty{display:none}
+    #setup .actions{display:flex;flex-wrap:wrap;gap:6px}
+    #setup .actions button{min-height:36px;padding:5px 11px;font-size:13px}
+    #setup .choice{margin:10px 0 4px}
+    #setup #add{margin-bottom:12px}
+    #setup [data-reset]{width:auto;font-size:13px;padding:6px 12px;min-height:36px}
+    #setup input[type=file]{min-width:0;width:min(280px,100%);background:none}
+    #setup .wide{grid-column:1/-1}
+    #setup small{letter-spacing:.09em;color:#d6beb5}
+    #setup [data-cover]{border-radius:4px;width:52px;height:42px;object-fit:contain}
+    @media(max-width:490px){
+      #setup form{padding:14px}
+      #setup #tour{float:none!important;display:flex;margin-bottom:10px}
+      #setup fieldset{padding:8px;grid-template-columns:minmax(0,1fr) 74px 44px;gap:5px}
+      #setup :is(input,select){padding:10px 5px}
+      #setup .sheet{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #setup .sheet button{font-size:11px}
+    }
   </style>
   <div id="setup">
     <form>
       <button type="button" id="tour" style="float:right">Explore demo ↗</button>
-      <small>Playable Portfolio &nbsp; / &nbsp; 02</small>
+      <small>Playable Portfolio &nbsp; / &nbsp; 03</small>
       <h1>Build your arcade</h1>
-      <p>Give each game or app a cabinet. Save a single HTML file to open or host anywhere. Everything stays in this browser.</p>
+      <p>Add your games and apps. Each cover shapes the cabinet, from the side panels to the lights. Save your room as a single HTML file. Your art stays in this browser.</p>
       <label>Neon sign<input id="signText" required maxlength="32" value="Night Shift"></label>
       <small>Cabinets</small>
       <div id="rows"></div>
+      <button type="button" id="add">+ Add a cabinet</button>
+      <details id="gallery">
+        <summary><small id="posterCount"></small>Wall prints</summary>
+        <p>The first two hang over the aisle. Pick more in the order you want them on the walls. Shorter lists repeat.</p>
+        <div class="actions" id="sets"></div>
+        <div class="sheet" id="posters"></div>
+        <label class="cover">Add personal prints<input multiple id="personal" type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+      </details>
+      <details id="shelves">
+        <summary><small id="itemCount"></small>Memorabilia</summary>
+        <p>The first four pieces sit on the front stereos. The rest fill the display cases at the back.</p>
+        <div class="actions" id="groups"></div>
+        <div class="sheet" id="objects"></div>
+      </details>
       <footer>
-        <button type="button" id="add">+ Add a cabinet</button>
+        <button type="button" id="preview">Preview room ↗</button>
         <button type="submit">Save arcade ↓</button>
       </footer>
       <output role="status"></output>
@@ -41,7 +91,21 @@
     <select aria-label="Cabinet type"><option value="game">Game</option><option value="app">App</option></select>
     <button type="button" aria-label="Remove cabinet">×</button>
     <input aria-label="Project link" type="url" required placeholder="https://…" pattern="https?://.+">
-    <label class="cover">Cover art (optional)<input type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+    <label class="cover"><img hidden data-cover alt="">Cover or screenshot<input type="file" data-art="poster" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+    <details>
+      <summary>Customize this machine</summary>
+      <div class="options">
+        <label class="wide">Style or theme<input maxlength="96" data-field="style" placeholder="Vinyl DJ, garden, driving, pixel puzzle…"></label>
+      </div>
+      <label class="cover">Separate cabinet art<input type="file" data-art="artwork" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+      <label class="cover">Logo or wordmark<input type="file" data-art="logo" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+      <label class="cover">Complete marquee<input type="file" data-art="marquee" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+      <p>A full marquee fills the sign above the screen. A wide image around 4.3 × 1 works best.</p>
+      <label class="cover">Raised sign<input type="file" data-art="emblem" accept="image/png,image/jpeg,image/webp,image/avif"></label>
+      <p>Upload a transparent icon to cut a sign to its shape, or pick a modeled ornament below.</p>
+      <button type="button" data-reset>Automatic ornament</button>
+      <div class="sheet" data-crowns></div>
+    </details>
   </fieldset>
 </template>
 <!-- EXAMPLES -->
@@ -50,30 +114,129 @@ document.addEventListener('DOMContentLoaded', () => {
   const $=id=>document.getElementById(id);
   // Capture the pristine document before mounting any editable controls.
   const original=document.documentElement.cloneNode(true);
-  original.querySelectorAll('#maker,#studio,#row,#examples').forEach(n=>n.remove());
+  original.querySelectorAll('#maker,#studio,#row,#examples,#archive').forEach(n=>n.remove());
   document.querySelector('main').hidden=true;
   document.body.append($('studio').content.cloneNode(true));
   const form=$('setup').querySelector('form');
+  const catalog=JSON.parse($('archive').textContent);
+  const stock=JSON.parse($('stock').textContent), options=catalog.defaults;
+  $('setup').style.setProperty('--pieces','url("'+catalog.sheet+'")');
+  const custom=new Map();
+  const status=text=>form.querySelector('output').textContent=text;
+  const capacity=()=>20+4*Math.ceil($('rows').childElementCount/4);
+  const choose=(parent,text,click)=>{
+    const el=document.createElement('button');el.type='button';el.textContent=text;
+    el.onclick=click;parent.append(el);return el;
+  };
+  function tile(parent,id,title,click,index,src){
+    const button=choose(parent,title,click);
+    const thumb=document.createElement(src?'img':'i');
+    if(src){thumb.src=src;thumb.alt='';thumb.loading='lazy';}
+    else thumb.style.backgroundPosition=(index%6*20)+'% '+(Math.floor(index/6)*100/6)+'%';
+    button.prepend(thumb,document.createElement('b'));button.dataset.id=id;
+    button.setAttribute('aria-pressed','false');
+    return button;
+  }
+  function update(){
+    for(const [holder,list,size,out] of [[$('posters'),options.posters,capacity(),$('posterCount')],[$('objects'),options.memorabilia,16,$('itemCount')]]){
+      for(const button of holder.children){
+        const n=list.indexOf(button.dataset.id);
+        button.setAttribute('aria-pressed',String(n>=0));
+        button.querySelector('b').textContent=n>=0?n+1:'';
+      }
+      out.textContent=list.length+' / '+size;
+    }
+    status('');
+  }
+  function toggle(name,id){
+    const list=options[name],index=list.indexOf(id);
+    if(index===-1)list.push(id);else list.splice(index,1);
+    update();
+  }
+  for(const [id,name] of Object.entries(catalog.walls)){
+    tile($('posters'),id,name,()=>toggle('posters',id),0,catalog.images[id]||stock[id]);
+  }
+  for(const [id,name] of Object.entries(catalog.memorabilia)){
+    tile($('objects'),id,name,()=>toggle('memorabilia',id),$('objects').childElementCount);
+  }
+  for(const [id,title] of Object.entries({mix:'House mix',edo:'Woodblocks',play:'Game room',tokyo:'Tokyo',clear:'Clear'})){
+    choose($('sets'),title,()=>{options.posters=[...(catalog.sets[id]||[])];update()});
+  }
+  for(const [title,list] of Object.entries({'All pieces':Object.keys(catalog.memorabilia),'Record shop':['vinyl','boombox','headphones','tapes','ramune','camera','film'],'Toy shop':['daruma','robot','pocket','gamepad','manga','trophy','bonsai'],Clear:[]})){
+    choose($('groups'),title,()=>{options.memorabilia=[...list];update()});
+  }
+  $('personal').onchange=async e=>{
+    form.querySelector('[type=submit]').disabled=$('preview').disabled=true;
+    const input=e.target;
+    for(const file of input.files){
+      try{
+        const id='custom'+custom.size, image=await cover(file);
+        custom.set(id,image);
+        tile($('posters'),id,'Print '+custom.size,()=>toggle('posters',id),0,image);
+        toggle('posters',id);
+      }catch{status('Choose a readable image for the wall.');break;}
+    }
+    input.value='';
+    form.querySelector('[type=submit]').disabled=$('preview').disabled=false;
+  };
   function add(){
     const block=$('row').content.cloneNode(true).firstElementChild;
     block.querySelector('button').onclick=()=>{
-      if($('rows').childElementCount>1)block.remove();
+      if($('rows').childElementCount>1){block.remove();update()}
       else block.querySelector('input').focus();
     };
+    for(const [key,label,section] of [['profile','Body','profiles'],['controls','Control deck','controls'],['finish','Finish','finishes']]){
+      const wrapper=document.createElement('label'), select=document.createElement('select');
+      select.dataset.field=key;select.add(new Option('Automatic',''));
+      for(const [id,name] of Object.entries(catalog[section]))select.add(new Option(name,id));
+      wrapper.textContent=label;wrapper.append(select);block.querySelector('.options').append(wrapper);
+    }
+    const crowns=block.querySelector('[data-crowns]'),reset=block.querySelector('[data-reset]');
+    const setCrown=id=>{
+      const sign=block.querySelector('[data-art=emblem]');
+      if(id){sign.value='';sign.image=null;sign.setCustomValidity('');}
+      block.dataset.crown=id;reset.setAttribute('aria-pressed',String(!id&&!sign.files.length));
+      for(const button of crowns.children)button.setAttribute('aria-pressed',String(button.dataset.id===id));
+    };
+    reset.onclick=()=>{block.querySelector('[data-art=emblem]').value='';setCrown('')};
+    for(const [id,name] of Object.entries(catalog.crowns)){
+      tile(crowns,id,name,()=>setCrown(block.dataset.crown===id?'':id),16+crowns.childElementCount);
+    }
+    setCrown('');
+    for(const input of block.querySelectorAll('[data-art]')){
+      input.onchange=async()=>{
+        input.setCustomValidity('');
+        if(input.dataset.art==='emblem')setCrown('');
+        const job=input.image=cover(input.files[0]);
+        try{
+          const data=await job;
+          if(input.image===job&&input.dataset.art==='poster'){
+            const pic=block.querySelector('[data-cover]');pic.hidden=!data;pic.src=data||'';
+          }
+        }catch{
+          if(input.image===job){input.setCustomValidity('Choose a readable image.');input.reportValidity();}
+        }
+      };
+    }
     $('rows').append(block);
-    block.querySelector('input').focus();
+    block.querySelector('input').focus();update();
   }
   add();$('add').onclick=add;$('signText').focus();
-  function room(title,projects){
+  function room(title,projects,decor){
+    const images={...stock};
+    for(const key of decor.posters)images[key]=images[key]||catalog.images[key]||custom.get(key);
+    original.querySelector('#stock').textContent=JSON.stringify(images);
     original.querySelector('title').textContent=title;
-    original.querySelector('#data').textContent=JSON.stringify({title,projects}).replace(/</g,'\\u003c');
+    original.querySelector('#data').textContent=JSON.stringify({title,projects,decor}).replace(/</g,'\\u003c');
     return URL.createObjectURL(new Blob(['<!doctype html>\n',original.outerHTML],{type:'text/html;charset=utf-8'}));
+  }
+  function preview(url){
+    window.open(url,'_blank','noopener,noreferrer');
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   $('tour').onclick=()=>{
     const sample=JSON.parse($('examples').textContent);
-    const url=room(sample.title,sample.projects);
-    window.open(url,'_blank','noopener,noreferrer');
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    preview(room(sample.title,sample.projects,sample.decor));
   };
   async function cover(file) {
     if(!file)return;
@@ -86,13 +249,16 @@ document.addEventListener('DOMContentLoaded', () => {
       c.width=Math.max(1,Math.round(img.width*scale));
       c.height=Math.max(1,Math.round(img.height*scale));
       const ctx=c.getContext('2d');
-      ctx.fillStyle='#151423';ctx.fillRect(0,0,c.width,c.height);
       ctx.drawImage(img,0,0,c.width,c.height);
       return c.toDataURL('image/webp',.91);
     }finally{URL.revokeObjectURL(source);}
   }
-  form.onsubmit=async e=>{
-    e.preventDefault();
+  async function build(open){
+    if(!options.posters.length||options.posters.length>capacity()){
+      $('gallery').open=true;
+      status('Choose between 1 and '+capacity()+' wall prints.');return;
+    }
+
     const projects=[];
     for(const row of $('rows').children) {
       const [name,link]=row.querySelectorAll('input');
@@ -103,21 +269,28 @@ document.addEventListener('DOMContentLoaded', () => {
         link.oninput=()=>link.setCustomValidity('');
         link.reportValidity();return;
       }
-      const input=row.querySelector('input[type=file]');
-      let poster;
-      try{poster=await cover(input.files[0]);}catch{
-        input.setCustomValidity('Choose a readable cover image.');
-        input.onchange=()=>input.setCustomValidity('');
-        input.reportValidity();return;
+      const project={title:name.value.trim()||url.hostname,url:url.href,kind:row.querySelector('select').value};
+      if(row.dataset.crown)project.crown=row.dataset.crown;
+      for(const field of row.querySelectorAll('[data-field]')){
+        if(field.value.trim())project[field.dataset.field]=field.value.trim();
       }
-      projects.push({title:name.value.trim()||url.hostname,url:url.href,kind:row.querySelector('select').value,poster});
+      for(const field of row.querySelectorAll('[data-art]')){
+        if(!field.files.length)continue;
+        try{project[field.dataset.art]=await field.image;}
+        catch{field.reportValidity();return;}
+      }
+      projects.push(project);
     }
     const title=$('signText').value.trim()||'Arcade';
+    const url=room(title,projects,options);
+    if(open)return preview(url);
     const anchor=document.createElement('a');
-    anchor.download='arcade.html';anchor.href=room(title,projects);
-    anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),15000);
-    form.querySelector('output').textContent='Open arcade.html to visit your room.';
-  };
+    anchor.download='arcade.html';anchor.href=url;
+    anchor.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
+    status('Open arcade.html to visit your room.');
+  }
+  form.onsubmit=e=>{e.preventDefault();build(false)};
+  $('preview').onclick=()=>{if(form.reportValidity())build(true)};
 });
 </script>
 <!-- /studio -->

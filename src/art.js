@@ -192,118 +192,285 @@ window.roomArt = function (T) {
       }
     });
   }
-  function marquee(p, index, picture) {
-    const k = index % 4;
-    return canvas(1024, 238, (c, w, h) => {
-      const a = p.color,
-        warm = k === 0 || k === 3,
-        base = warm ? '#f4deae' : '#151528';
-      rect(c, gradient(c, h, base, warm ? '#ffe8bd' : '#38295e', base), 0, 0, w, h);
-      for (let s = 0; s < 2; s++) {
-        c.save();
-        if (s) {
-          c.translate(w, 0);
-          c.scale(-1, 1);
-        }
+  function fit(c, source, x, y, w, h, mode = 'cover') {
+    const z = (mode === 'contain' ? Math.min : Math.max)(w / source.width, h / source.height);
+    c.save();
+    c.beginPath();
+    c.rect(x, y, w, h);
+    c.clip();
+    c.drawImage(
+      source,
+      x + (w - source.width * z) / 2,
+      y + (h - source.height * z) / 2,
+      source.width * z,
+      source.height * z,
+    );
+    c.restore();
+  }
+  function bands(c, d, w, h) {
+    c.save();
+    c.globalAlpha = 0.32;
+    for (let k = 0; k < 12; k++) {
+      const r = d.bands[k],
+        color = [d.accent, d.trim, d.second][k % 3];
+      const x = (w * (k + 0.5)) / 12;
+      if (d.pattern === 0) line(c, color, 2 + k * 0.74, x - w * 0.1, 0, x + w * 0.13, h);
+      if (d.pattern === 1) {
+        c.strokeStyle = color;
+        c.lineWidth = 4;
         c.beginPath();
-        c.moveTo(0, 0);
-        c.lineTo(242, 0);
-        c.lineTo(140, h);
-        c.lineTo(0, h);
+        c.arc(w * 0.62, h * 0.49, (k + 1) * w * 0.052, 0, Math.PI * 2);
+        c.stroke();
+      }
+      if (d.pattern === 2) rect(c, color, x - w / 39, h * (1 - r), w / 19, h * r);
+      if (d.pattern === 3)
+        line(c, color, 5, 0, (k * h) / 9, w * 0.4, (k * h) / 9 - h * 0.21, w, (k * h) / 9);
+      if (d.pattern === 4) for (let j = 0; j < 10; j++) disk(c, color, x, h * j * 0.12, 1 + r * w * 0.019);
+      if (d.pattern === 5) line(c, color, 5, x, 0, w * 0.5, h * 0.58, x, h);
+    }
+    c.restore();
+  }
+  function wordmark(c, p, d, logo, x, y, w, h) {
+    if (logo) {
+      c.save();
+      c.shadowColor = d.negative ? '#fff4cf' : '#0d070d';
+      c.shadowBlur = h * 0.085;
+      c.shadowOffsetY = h * 0.02;
+      for (let j = 0; j < 2; j++) fit(c, logo, x - w / 2, y - h / 2, w, h, 'contain');
+      c.restore();
+      return;
+    }
+    const size = h * 0.915;
+    const face = {
+      speed: 'italic 1000 ' + size + 'px Impact, "Arial Black", sans-serif',
+      book: 'italic 900 ' + size + 'px Georgia,serif',
+      arcade: 'bold ' + size + 'px Consolas,monospace',
+      slab: '900 ' + size + 'px Georgia,serif',
+      mono: 'bold ' + size + 'px monospace',
+      clean: '900 ' + size + 'px "Arial Black",Arial,sans-serif',
+    }[d.font];
+    const name = ['clean', 'book'].includes(d.font) ? short(p.title) : short(p.title).toUpperCase();
+    c.save();
+    c.lineJoin = 'round';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = face;
+    c.lineWidth = h * 0.11;
+    c.strokeStyle = d.dark;
+    c.strokeText(name, x + h * 0.032, y + h * 0.071, w);
+    c.strokeStyle = d.accent;
+    c.lineWidth = h * 0.078;
+    c.strokeText(name, x, y, w);
+    c.fillStyle = d.dark;
+    c.lineWidth = h * 0.063;
+    c.strokeStyle = d.dark;
+    c.strokeText(name, x, y, w);
+    c.fillStyle = d.pale || d.controls === 'wheel' ? d.accent : pale;
+    c.fillText(name, x, y, w);
+    c.restore();
+  }
+  function marquee(p, index, picture, d, logo, strip) {
+    return canvas(1024, 238, (c, w, h) => {
+      rect(c, d.dark, 0, 0, w, h);
+      if (strip) {
+        fit(c, strip, 0, 0, w, h, 'contain');
+        return;
+      }
+      fit(c, picture, 0, 0, w, h);
+      c.save();
+      c.globalAlpha = 0.56;
+      rect(c, d.dark, 0, 0, w, h);
+      c.restore();
+      const paper = d.negative ?? (d.pale || d.controls === 'wheel'),
+        waist = 97 + 75 * d.vert;
+      const xs = 212 - waist * 0.5;
+      const base = paper ? '#f4deb2' : d.dark,
+        accent = d.accent;
+      if (d.style === 'orbit') {
+        c.globalAlpha = 0.87;
+        rect(c, base, 0, 0, w, h);
+        c.globalAlpha = 1;
+        for (const x of [0, w]) {
+          for (let k = 0; k < 9; k++) {
+            c.beginPath();
+            c.strokeStyle = [accent, d.second, d.trim][k % 3];
+            c.lineWidth = 3 + k * 0.68;
+            c.arc(x, h * 0.5, 27 + k * 19, 0, 7);
+            c.stroke();
+          }
+        }
+        for (let k = 0; k < 12; k++)
+          disk(c, accent, (w * (k + 1)) / 13, 14 + d.bands[k] * 11, 3 + d.bands[k] * 2);
+      } else if (d.style === 'studio') {
+        rect(c, gradient(c, h, d.paint, base, base), 0, 0, w, h);
+        for (let s of [0, 1])
+          for (let j = 0; j < 11; j++) {
+            const x = s ? w - 20 - j * 12 : 10 + j * 12;
+            const n = 3 + (s ? 1 - d.bands[j] : d.bands[j]) * 14;
+            for (let k = 0; k < n; k++) rect(c, k > 11 ? d.second : accent, x, h - 24 - k * 11, 9, 8);
+          }
+      } else if (d.style === 'arena') {
+        c.globalAlpha = 0.85;
+        rect(c, base, 0, 0, w, h);
+        c.globalAlpha = 0.65;
+        for (let x = 0; x < w; x += 14) for (let y = 0; y < h; y += 14) disk(c, d.paint, x, y, 2);
+        c.globalAlpha = 1;
+        for (let s of [0, 1]) {
+          const x = s ? w - 10 : 10,
+            dx = s ? -1 : 1;
+          for (let j = 0; j < 4; j++) {
+            let side = x + dx * (11 + j * 28);
+            line(c, j === 1 ? d.trim : accent, 20, side, 0, side + dx * 64, h / 2, side, h);
+          }
+        }
+      } else {
+        c.save();
+        c.beginPath();
+        c.moveTo(xs, 0);
+        c.lineTo(w - xs, 0);
+        c.lineTo(w - 211 + (d.pattern % 2 ? 98 : 0), h);
+        c.lineTo(211, h);
         c.closePath();
         c.clip();
-        if (s) {
-          c.scale(-1, 1);
-          c.translate(-244, 0);
-        }
-        c.drawImage(
-          picture,
-          0,
-          picture.height * 0.207,
-          picture.width,
-          picture.height * 0.622,
-          0,
-          0,
-          274,
-          238,
-        );
+        rect(c, gradient(c, h, d.paint, base, d.paint), 0, 0, w, h);
+        bands(c, d, w, h);
         c.restore();
-        c.save();
-        if (s) {
-          c.translate(w, 0);
-          c.scale(-1, 1);
+        for (const s of [-1, 1]) {
+          c.save();
+          const right = s > 0,
+            start = right ? w - xs : xs,
+            end = right ? w - 211 + (d.pattern % 2 ? 98 : 0) : 211;
+          c.beginPath();
+          c.moveTo(right ? w : 0, 0);
+          c.lineTo(start, 0);
+          c.lineTo(end, h);
+          c.lineTo(right ? w : 0, h);
+          c.closePath();
+          c.clip();
+          fit(c, picture, right ? w - 277 : 0, -16, 277, h + 32);
+          c.restore();
+          for (let k = 0; k < d.stripes; k++)
+            line(c, [d.dark, d.accent, d.trim, d.second][k], 9, start - s * k * 11, 0, end - s * k * 11, h);
         }
-        for (let i = 0; i < 3; i++) line(c, [ink, a, '#f7b249'][i], 9, 239 + i * 9, 0, 137 + i * 9, h);
-        if (k === 0)
-          for (let j = 0; j < 14; j++)
-            for (let i = 0; i < 3; i++) rect(c, (j + i) % 2 ? ink : pale, j * 15, 191 + i * 15, 15, 15);
-        c.restore();
+        if (d.controls === 'wheel')
+          for (let k = 0; k < 19; k++)
+            for (let j = 0; j < 3; j++)
+              for (const s of [0, 1])
+                rect(c, (k + j) % 2 ? d.dark : pale, s ? w - 10 - k * 10 : k * 10, h - 32 + j * 10, 10, 10);
       }
-      for (let y of [3, h - 9]) rect(c, warm ? '#552a18' : a, 0, y, w, 6);
-      const title = short(p.title).toUpperCase();
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.font =
-        (k === 0 ? 'italic ' : '') +
-        '1000 ' +
-        (title.length > 10 ? 111 : 139) +
-        'px "Arial Black", Impact, Arial, sans-serif';
-      const max = title.length > 10 ? 714 : 616;
-      const print = (x, y, col, r = 0) => {
-        c.fillStyle = c.strokeStyle = col;
-        c.lineWidth = r;
-        if (r) c.strokeText(title, x, y, max);
-        else c.fillText(title, x, y, max);
-      };
-      print(520, 132, ink, 13);
-      print(514, 121, warm ? ink : a, 14);
-      print(514, 121, warm ? pale : '#12132b', 6);
-      print(514, 121, warm ? '#a92522' : '#fff2cc');
-      type(
-        c,
-        '★   ' +
-          (p.kind === 'game' ? 'A R C A D E   S E R I E S' : 'S T U D I O   S E R I E S') +
-          '     ' +
-          String(index + 1).padStart(2, '0') +
-          '   ★',
-        512,
-        26,
-        16,
-        407,
-        warm ? ink : pale,
-      );
-      noise(c, w, h, 23360);
+      for (let t of [3, h - 7]) rect(c, d.trim, 0, t, w, 5);
+      wordmark(c, p, d, logo, w / 2, h * 0.514, logo ? 726 : 622, logo ? 192 : 155);
+      if (!logo) {
+        type(
+          c,
+          (p.kind === 'app' ? 'S T U D I O' : 'A R C A D E') +
+            '   •   ' +
+            String(index + 1).padStart(2, '0'),
+          w / 2,
+          26,
+          18,
+          380,
+          paper ? d.dark : pale,
+        );
+      }
+      noise(c, w, h, 15800);
     });
   }
-  function jacket(p, i, cover) {
-    return canvas(384, 768, (c, w, h) => {
-      rect(c, '#171425', 0, 0, w, h);
+  function jacket(p, i, cover, d, logo) {
+    return canvas(432, 864, (c, w, h) => {
+      rect(c, d.dark, 0, 0, w, h);
+      bands(c, d, w, h);
+      const lift = d.profile === 'steps' ? 10 : 65 + 120 * d.vert;
       c.save();
       c.beginPath();
-      c.moveTo(0, 140);
-      c.lineTo(w, 22);
-      c.lineTo(w, 391);
-      c.lineTo(0, 594);
+      c.moveTo(0, 107 + lift);
+      c.lineTo(w, 109);
+      c.lineTo(w, 560 - lift * 0.5);
+      c.lineTo(0, 574 + lift * 0.5);
       c.closePath();
       c.clip();
-      c.drawImage(cover, -135, 28, 648, 534);
+      fit(c, cover, -7, 103, w + 14, 484 + lift * 0.55);
       c.restore();
-      for (let j = 0; j < 4; j++) {
-        const y = 611 + 22 * j;
-        line(c, [p.color, pale, '#bd5a27', p.color][j], 14, -10, y, w + 12, y - 205);
+      for (let j = 0; j < d.stripes; j++)
+        line(
+          c,
+          [d.accent, d.trim, d.paint, d.second][j],
+          15,
+          0,
+          586 + lift * 0.5 + 20 * j,
+          w,
+          570 - lift * 0.5 + 20 * j,
+        );
+      rect(c, d.dark, 0, 696, w, 148);
+      if (d.negative) rect(c, d.trim, 11, 689, w - 22, 107);
+      wordmark(c, p, d, logo, w * 0.5, 746, w * 0.864, 76);
+      type(
+        c,
+        'No. ' + String(i + 1).padStart(3, '0') + '   •   ' + d.seed.toString(16).toUpperCase(),
+        w * 0.5,
+        811,
+        19,
+        w * 0.78,
+        d.trim,
+      );
+      noise(c, w, h, 26619);
+    });
+  }
+  function panelArt(d, p) {
+    return canvas(768, 308, (c, w, h) => {
+      rect(c, gradient(c, h, d.dark, d.paint, d.dark), 0, 0, w, h);
+      bands(c, d, w, h);
+      for (let s of [0, 1]) {
+        for (let j = 0; j < d.stripes; j++)
+          line(
+            c,
+            [d.accent, d.trim, d.paint, d.second][j],
+            5,
+            0,
+            s * h + (s ? -1 : 1) * (11 + j * 8),
+            w,
+            s * h + (s ? -1 : 1) * (11 + j * 8),
+          );
       }
-      type(c, short(p.title).toUpperCase(), 184, 674, 52, 322, pale, true);
-      type(c, '0' + (1 + i) + '  •  100  YEN', 184, 723, 17, 220, p.color);
-      for (let j = 0; j < 1000; j++) {
-        const x = rnd() * w,
-          y = rnd() * h;
-        rect(c, '#efdfbd19', x, y, 1, rnd() * 13);
-      }
-      noise(c, w, h, 18711);
+      if (d.controls === 'wheel')
+        for (let i = 0; i < 22; i++)
+          for (let j = 0; j < 2; j++) rect(c, (i + j) % 2 ? d.dark : pale, 35 * i, 133 + j * 35, 35, 35);
+      type(c, short(p.title).toUpperCase(), w / 2, h - 47, 17, w * 0.48, pale, true);
+      noise(c, w, h, 20431);
+    });
+  }
+  function guide(d) {
+    const instructions = {
+      piano: 'KEYS     /     TONE',
+      mix: 'CUE    •    MIX    •    CUE',
+      keys: 'KEYBOARD    /    TRACKBALL',
+      wheel: 'STEER   ◀  ▶     SHIFT     GAS',
+      sticks: '1P   MOVE   /   ACTION   2P',
+      solo: 'MOVE     /     ACTION',
+      pads: 'PAD    •    SELECT',
+      dials: 'TURN    ◀   /   ▶',
+      ball: 'ROLL    •    SELECT',
+    };
+    return canvas(360, 64, (c, w, h) => {
+      rect(c, d.dark, 0, 0, w, h);
+      rect(c, d.accent, 4, 4, w - 8, 18);
+      type(c, 'C O N T R O L S', 180, 14, 14, 190, d.dark);
+      type(c, instructions[d.controls], 180, 43, 24, 323, pale);
+    });
+  }
+  function frame(img, aspect) {
+    const h = 512,
+      w = Math.round(h * aspect);
+    return canvas(w, h, (c) => {
+      rect(c, '#dbcaad', 0, 0, w, h);
+      rect(c, '#493628', 6, 6, w - 12, h - 12);
+      rect(c, '#ebdcbf', 8, 8, w - 16, h - 16);
+      fit(c, img, 12, 12, w - 24, h - 24, 'contain');
+      noise(c, w, h, 8900);
     });
   }
   const slogans = {
+    luck: ['福', '#bf241c', '#ffdf86'],
     hifi: ['S T E R E O    •    H I – F I', '#2e2726', '#dcbc85'],
     rail: ['東  京   •   み  ど  り  の  窓  口', '#265044', '#dbc997'],
     hobby: ['星 空  ホ ビ ー   •   H O B B Y   C L U B', '#eef0d4', '#203465'],
@@ -466,6 +633,46 @@ window.roomArt = function (T) {
       noise(c, w, h, 2911);
     });
   }
+  // A title card for projects without a usable screen. Use any original
+  // mark available. Keep it clearly distinguishable from a gameplay capture.
+  function titleCard(p, d, mark) {
+    const random = cabinetStudio.random(d.seed);
+    return canvas(720, 520, (c, w, h) => {
+      const bg = d.negative ? d.trim : d.dark;
+      rect(c, bg, 0, 0, w, h);
+      glow(c, w * 0.5, h * 0.44, 370, d.negative ? pale : d.paint, 0.8);
+      bands(c, d, w, h);
+      c.save();
+      c.translate(w / 2, h * 0.488);
+      const spokes = 6 + Math.floor(random() * 12);
+      const radius = 169 + random() * 56;
+      const phase = random() * Math.PI;
+      for (let k = 0; k < spokes; k++) {
+        c.save();
+        c.rotate(phase + (2 * Math.PI * k) / spokes);
+        for (let j = 0; j < 5; j++) {
+          const y = radius + d.bands[(j + k) % 12] * 37 + j * 12;
+          const color = [d.accent, d.paint, d.trim, d.second][(k + j) % 4];
+          if (d.pattern % 2) disk(c, color, 0, -y, random() * 6 + 3);
+          else line(c, color, 2 + random() * 5, -14, -y, 14, -y);
+        }
+        c.restore();
+      }
+      c.restore();
+      if (mark) wordmark(c, p, d, mark, w * 0.5, h * 0.49, w * 0.77, h * 0.52);
+      else wordmark(c, p, d, null, w * 0.5, h * 0.49, w * 0.769, h * 0.224);
+      rect(c, d.dark, 0, h * 0.81, w, 48);
+      type(c, p.kind === 'app' ? 'O P E N   A P P' : 'P L A Y', w / 2, h * 0.81 + 24, 22, w * 0.8, pale);
+    });
+  }
+  function badge(img) {
+    const scale = Math.min(1, 768 / img.width, 400 / img.height);
+    return canvas(
+      Math.max(1, Math.round(img.width * scale)),
+      Math.max(1, Math.round(img.height * scale)),
+      (c, w, h) => c.drawImage(img, 0, 0, w, h),
+    );
+  }
   function mount(img) {
     // Keep the whole cover visible, including portrait screenshots.
     return canvas(960, 693, (c, w, h) => {
@@ -474,5 +681,5 @@ window.roomArt = function (T) {
       c.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
     });
   }
-  return { label, marquee, jacket, sign, image, mount };
+  return { label, marquee, jacket, sign, image, mount, titleCard, badge, frame, guide, panelArt };
 };

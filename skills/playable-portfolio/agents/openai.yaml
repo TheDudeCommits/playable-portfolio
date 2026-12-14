@@ -1,4 +1,4 @@
 interface:
   display_name: "Playable Portfolio"
-  short_description: "Build a walkable 3D arcade for games, apps and websites"
-  default_prompt: "Use $playable-portfolio to build and preview a walkable arcade from my games and apps."
+  short_description: "Create a 3D arcade with a bespoke machine for every project"
+  default_prompt: "Use $playable-portfolio to build and preview a walkable arcade. Design each cabinet from the project's artwork and controls, then curate posters and memorabilia for the room."

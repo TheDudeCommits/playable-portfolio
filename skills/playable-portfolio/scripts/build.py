@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Package a portfolio from static builds, links, or a small JSON catalog. Python 3.9+."""
 import argparse
+import base64
 import functools
 import html
 from html.parser import HTMLParser
@@ -14,6 +15,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
+OPTIONS = json.loads((ASSETS / 'collection.json').read_text(encoding='utf-8'))
 SKIP = {'node_modules', '__pycache__', 'vendor-private', 'coverage', 'test-results'}
 MEDIA = {'.jpg', '.jpeg', '.webp', '.png', '.avif'}
 VIDEO = {'.mp4', '.webm'}
@@ -24,6 +26,10 @@ STATIC = MEDIA | VIDEO | {
     '.mtl', '.fbx', '.ktx2', '.hdr', '.basis', '.atlas', '.xml', '.txt', '.csv',
     '.wgsl', '.glsl', '.vert', '.frag', '.br', '.gz', '.pck', '.unityweb'
 }
+SOURCES = {'poster': (MEDIA, ('poster', 'cover', 'screenshot', 'thumbnail')),
+           'clip': (VIDEO, ('clip', 'preview')), 'logo': (MEDIA, ('logo', 'wordmark')),
+           'artwork': (MEDIA, ('artwork', 'keyart')),
+           'marquee': (MEDIA, ('marquee', 'banner')), 'emblem': (MEDIA, ('emblem',))}
 PRIVATE = re.compile(r'(?:^|[_.-])(secrets?|credentials?|token|private|password|keyfile)(?:[_.-]|$)', re.I)
 
 
@@ -143,6 +149,71 @@ def export_tree(p, dst, block):
             shutil.copyfile(f, dst / f.name)
 
 
+def sculpture(pieces):
+    def fits(n, low, high):
+        return type(n) in (float, int) and low <= n <= high
+
+    def triple(v, lo, hi):
+        return isinstance(v, list) and len(v) == 3 and all(
+            fits(n, a, b) for n, a, b in zip(v, lo, hi))
+
+    if not isinstance(pieces, list) or not 1 <= len(pieces) <= 48:
+        raise ValueError('Provide 1–48 parts for a custom sculpture')
+    for p in pieces:
+        if not (isinstance(p, dict)
+                and p.keys() <= {'shape', 'at', 'size', 'color', 'surface', 'tilt', 'turn', 'roll'}
+                and p.get('shape') in ('box', 'ball', 'drum', 'ring')
+                and p.get('surface', 'paint') in ('paint', 'rubber', 'metal', 'litEdge', 'oak')
+                and re.fullmatch(r'#[a-fA-F0-9]{6}', str(p.get('color')))
+                and triple(p.get('at'), [-.435, 0, -.155], [.435, .345, .155])
+                and triple(p.get('size'), [.001] * 3, [.85, .37, .32])
+                and all(fits(p.get(key, 0), -360, 360) for key in ('tilt', 'turn', 'roll'))):
+            raise ValueError('Invalid sculpture part. Check shape, dimensions, material, angles and color.')
+    return pieces
+
+
+def image_data(path):
+    if not path.is_file() or path.suffix.lower() not in MEDIA:
+        raise ValueError('Expected a JPG, PNG, AVIF or WebP image')
+    mime = path.suffix.lower()[1:].replace('jpg', 'jpeg')
+    return f'data:image/{mime};base64,' + base64.b64encode(path.read_bytes()).decode('ascii')
+
+
+def dress(markup, config, src, count):
+    if not isinstance(config, dict) or config.keys() - {'posters', 'memorabilia'}:
+        raise ValueError('Use posters and memorabilia in decor')
+    posters = config.get('posters', OPTIONS['defaults']['posters'])
+    if isinstance(posters, str):
+        posters = OPTIONS['sets'].get(posters)
+    capacity = 20 + 4 * ((count + 3) // 4)
+    if not isinstance(posters, list) or not 1 <= len(posters) <= capacity:
+        raise ValueError(f'Choose a poster set or 1–{capacity} prints for this room')
+    items = config.get('memorabilia', OPTIONS['defaults']['memorabilia'])
+    if not (isinstance(items, list) and len(items) <= 16
+            and all(isinstance(x, str) and x in OPTIONS['memorabilia'] for x in items)):
+        raise ValueError('Choose up to 16 items from the memorabilia collection')
+    tag = '<script type="application/json" id="archive">'
+    start = markup.index(tag) + len(tag)
+    images = json.loads(markup[start:markup.index('</script>', start)])['images']
+    chosen, extra = [], {}
+    for n, entry in enumerate(posters):
+        if isinstance(entry, dict) and entry.keys() == {'path'}:
+            key = f'custom{n}'
+            extra[key] = image_data(asset(src, entry['path']))
+        elif isinstance(entry, str) and entry in OPTIONS['walls']:
+            key = entry
+            if key in images:
+                extra[key] = images[key]
+        else:
+            raise ValueError(f'Unknown poster at position {n + 1}')
+        chosen.append(key)
+    if extra:
+        tag = '<script type="application/json" id="stock">'
+        pos = markup.index('</script>', markup.index(tag)) - 1
+        markup = markup[:pos] + ',' + json.dumps(extra)[1:] + markup[pos + 1:]
+    return markup, {'posters': chosen, 'memorabilia': items}
+
+
 def package(row, i, root, out, block):
     if not isinstance(row, dict) or (('path' in row) == ('url' in row)):
         raise ValueError(f'Project {i} must have either path or url')
@@ -166,9 +237,8 @@ def package(row, i, root, out, block):
         fallback = title(page)
         props.update(url=slot + '/index.html', local=True)
         if p.is_dir():
-            for key, exts in [('poster', MEDIA), ('clip', VIDEO)]:
+            for key, (exts, stems) in SOURCES.items():
                 if key not in row:
-                    stems = ('poster', 'cover', 'screenshot', 'thumbnail') if key == 'poster' else ('clip', 'preview')
                     candidate = next((p / (stem + ext) for stem in stems for ext in sorted(exts)
                                       if (out / slot / (stem + ext)).is_file()), None)
                     if candidate:
@@ -181,11 +251,22 @@ def package(row, i, root, out, block):
         if row['cabinet'] not in ('racing', 'orbit', 'keyboard', 'joystick'):
             raise ValueError('Choose a racing, orbit, keyboard or joystick cabinet')
         props['cabinet'] = row['cabinet']
+    for key in ('style', 'variant'):
+        if key in row:
+            props[key] = label(row[key], None)
+    for key, section in [('controls', 'controls'), ('profile', 'profiles'),
+                         ('crown', 'crowns'), ('finish', 'finishes')]:
+        if key in row:
+            if not isinstance(row[key], str) or row[key] not in OPTIONS[section]:
+                raise ValueError(f"Choose {key} from {', '.join(OPTIONS[section])}")
+            props[key] = row[key]
+    if 'sculpture' in row:
+        props['sculpture'] = sculpture(row['sculpture'])
     if 'color' in row:
         if not re.fullmatch(r'#[a-fA-F0-9]{6}', str(row['color'])):
             raise ValueError('Expected a six-digit hex color')
         props['color'] = row['color']
-    for key, exts in [('poster', MEDIA), ('clip', VIDEO)]:
+    for key, (exts, stems) in SOURCES.items():
         if key not in row:
             continue
         media = asset(root, row[key])
@@ -240,9 +321,17 @@ def build(args):
         if not args.demo and src.is_relative_to(ASSETS):
             raise ValueError('Use --demo for the included examples')
         projects = [package(item, i, src, out, block) for i, item in enumerate(data['projects'], 1)]
-        catalog = json.dumps({'title': name, 'projects': projects}, ensure_ascii=True)
+        if args.demo:
+            for project in projects:
+                for key in ('poster', 'logo', 'marquee', 'emblem', 'artwork'):
+                    if key in project:
+                        image = out / project[key]
+                        project[key] = image_data(image)
+                        image.unlink()
         page = out / 'index.html'
         markup = (ASSETS / 'playable-portfolio.html').read_text(encoding='utf-8')
+        markup, decor = dress(markup, data.get('decor', {}), src, len(projects))
+        catalog = json.dumps({'title': name, 'projects': projects, 'decor': decor}, ensure_ascii=True)
         start, end = markup.index('<!-- studio -->'), markup.index('<!-- /studio -->')
         markup = markup[:start] + markup[end + len('<!-- /studio -->'):]
         tag = '<script id="data" type="application/json">'
@@ -258,7 +347,7 @@ def build(args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('source', nargs='?', type=Path, help='Directory, catalog or standalone HTML')
-    p.add_argument('--demo', action='store_true', help='Use three playable examples')
+    p.add_argument('--demo', action='store_true', help='Use six playable examples')
     p.add_argument('--url', action='append', default=[], help='Add a URL or Name=https://...')
     p.add_argument('--title', help='Neon sign text')
     p.add_argument('--out', type=Path, default=Path('playable-room'))

@@ -129,7 +129,7 @@ window.finishes = function (T, maps, lens, art, title) {
     }
     return m;
   }
-  function cabinet(p, i, poster) {
+  function cabinet(p, i, poster, d, picture, logo, strip) {
     const tube = enamel('tube', {
       color: 0x09090d,
       roughness: 0.164,
@@ -139,10 +139,19 @@ window.finishes = function (T, maps, lens, art, title) {
       emissiveIntensity: 0.938,
       envMapIntensity: 1.24,
     });
-    const marquee = print(art.marquee(p, i, poster.image), 1.035, true);
-    const side = print(art.jacket(p, i, poster.image), 0.016);
+    const marquee = print(art.marquee(p, i, picture, d, logo, strip), 1.035, true);
+    const side = print(art.jacket(p, i, picture, d, logo), 0.016);
     side.roughness = 0.314;
-    return { tube, marquee, side };
+    const body = enamel('body', {
+      color: d.paint,
+      metalness: d.finish === 'alloy' ? 0.61 : 0.129,
+      roughness: d.finish === 'satin' ? 0.532 : 0.247,
+      ...normal('metal', 0.209),
+    });
+    const panel = print(art.panelArt(d, p), 0.033);
+    panel.roughness = 0.317;
+    const guide = print(art.guide(d), 0.095);
+    return { tube, marquee, side, body, panel, guide };
   }
   function stock(key) {
     if (materials.has(key)) return materials.get(key);
@@ -228,5 +237,5 @@ window.finishes = function (T, maps, lens, art, title) {
     materials.set(key, m);
     return m;
   }
-  return { stock, cabinet };
+  return { stock, cabinet, print };
 };

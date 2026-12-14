@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Side B</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #fff7d7;
+      background: #161322;
+      font: 600 15px system-ui;
+      text-align: center;
+      min-height: 100svh;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      max-width: min(100vw, 117svh);
+      width: 100%;
+      aspect-ratio: 4/3;
+      cursor: crosshair;
+    }
+    footer {
+      padding: 10px 12px;
+      font-size: clamp(12px, 2.2vh, 16px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button,
+    input,
+    a {
+      font: inherit;
+      border: 0;
+      color: inherit;
+      background: #fff2;
+      border-radius: 8px;
+      padding: 7px 12px;
+      text-decoration: none;
+    }
+    button,
+    a {
+      cursor: pointer;
+    }
+    input {
+      width: 10em;
+    }
+    button:hover,
+    a:hover {
+      background: #fff3;
+    }
+  </style>
+  <canvas width="1280" height="960" aria-label="Drag to rotate the label"></canvas>
+  <footer>
+    <input maxlength="14" value="SIDE B" aria-label="Record title" /><button>New pressing</button
+    ><a download="record.png">Save print ↓</a>
+  </footer>
+  <script>
+    const canvas = document.querySelector('canvas'),
+      c = canvas.getContext('2d'),
+      field = document.querySelector('input');
+    const palettes = [
+      ['#e74728', '#ffe5a2', '#20213b', '#408d92'],
+      ['#eb8895', '#fff4d5', '#241336', '#844db4'],
+      ['#2455cb', '#faf1d5', '#181424', '#efa56c'],
+      ['#85dad4', '#131335', '#241337', '#fff7d7'],
+    ];
+    let pressing = 0,
+      angle = -0.154;
+    function disc(x, y, r, t) {
+      c.fillStyle = t;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+    }
+    function render() {
+      const [red, paper, ink, cyan] = palettes[pressing];
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = paper;
+      c.fillRect(0, 0, 1280, 960);
+      c.save();
+      c.translate(640, 480);
+      c.rotate(-0.42);
+      for (let j = -14; j <= 14; j++) {
+        c.fillStyle = [ink, red, cyan][(j + 15) % 3];
+        c.fillRect(-1100, j * 82, 2200, 68);
+      }
+      c.restore();
+      c.shadowColor = '#110717a0';
+      c.shadowBlur = 40;
+      disc(640, 492, 451, '#0e0e18');
+      c.shadowBlur = 0;
+      c.shadowColor = 'transparent';
+      c.translate(640, 480);
+      c.rotate(angle);
+      for (let i = 0; i < 3; i++) {
+        c.save();
+        c.rotate((2 * Math.PI * i) / 3);
+        const light = c.createRadialGradient(0, -378, 2, 0, -378, 355);
+        light.addColorStop(0, '#ccf2ff68');
+        light.addColorStop(0.27, '#9393cb40');
+        light.addColorStop(1, '#18153000');
+        c.beginPath();
+        c.arc(0, 0, 442, 0, Math.PI * 2);
+        c.fillStyle = light;
+        c.fill();
+        c.restore();
+      }
+      for (let j = 0; j < 85; j++) {
+        c.strokeStyle = j % 11 === 0 ? '#080711' : '#ede0ff38';
+        c.lineWidth = j % 11 === 0 ? 4 : 1;
+        c.beginPath();
+        c.arc(0, 0, 237 + j * 2.41, 0, Math.PI * 2);
+        c.stroke();
+      }
+      disc(0, 0, 224, paper);
+      disc(0, 0, 215, red);
+      disc(0, 9, 188, paper);
+      c.save();
+      c.beginPath();
+      c.arc(0, 0, 206, 0, 7);
+      c.clip();
+      for (let i = 0; i < 8; i++) {
+        c.fillStyle = cyan;
+        c.fillRect(-210, 67 + i * 15, 420, 7 + i * 0.65);
+      }
+      c.restore();
+      c.font = 'italic 1000 84px Arial,sans-serif';
+      c.textAlign = 'center';
+      c.fillStyle = ink;
+      c.fillText(field.value || 'SIDE B', 0, -55, 309);
+      c.font = 'bold 22px monospace';
+      c.fillText('STEREO    •    33 RPM', 0, 52);
+      disc(0, 0, 21, red);
+      disc(0, 0, 11, ink);
+      c.font = 'bold 27px monospace';
+      c.fillStyle = paper;
+      c.fillText('N I G H T   S H I F T   R E C O R D S', 0, 307);
+    }
+    field.oninput = render;
+    document.querySelector('button').onclick = () => {
+      pressing = (pressing + 1) % palettes.length;
+      render();
+    };
+    document.querySelector('a').onclick = (e) => (e.currentTarget.href = canvas.toDataURL());
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      rotate(e);
+    };
+    function rotate(e) {
+      const r = canvas.getBoundingClientRect();
+      angle = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+      render();
+    }
+    canvas.onpointermove = (e) => {
+      if (canvas.hasPointerCapture(e.pointerId)) rotate(e);
+    };
+    render();
+  </script>
+</html>

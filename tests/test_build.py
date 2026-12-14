@@ -40,7 +40,7 @@ class RoomTest(TestCase):
 
     def test_demo(self):
         items = self.create('--demo')
-        self.assertEqual([p['kind'] for p in items], ['game', 'app', 'game'])
+        self.assertEqual([p['kind'] for p in items], ['game', 'app', 'game', 'game', 'app', 'app'])
         self.assertTrue(all((self.out / p['url']).is_file() for p in items))
 
     def test_embedded_room(self):
@@ -57,6 +57,63 @@ class RoomTest(TestCase):
         self.assertIn('nightPlan', self.page)
         self.assertIn('roomLens', self.page)
         self.assertIn('commons.wikimedia.org', self.page)
+
+    def test_curated_collection(self):
+        (self.root / 'custom.png').write_bytes(b'print')
+        manifest = {
+            'projects': [{'url': 'https://example.org'}],
+            'decor': {'posters': ['wave', {'path': 'custom.png'}, 'club'],
+                      'memorabilia': ['bonsai', 'camera', 'globe']}
+        }
+        (self.root / 'portfolio.json').write_text(json.dumps(manifest))
+        self.create(self.root)
+        stock = json.loads(re.search('<script type="application/json" id="stock">(.+?)</script>',
+                                     self.page).group(1))
+        self.assertNotIn('id="archive"', self.page)
+        self.assertNotIn('psx', stock)
+        self.assertTrue(stock['wave'].startswith('data:image/webp;base64,'))
+        self.assertEqual(stock['custom1'], 'data:image/png;base64,cHJpbnQ=')
+        self.assertEqual(self.catalog['decor']['posters'], ['wave', 'custom1', 'club'])
+        self.assertEqual(self.catalog['decor']['memorabilia'], manifest['decor']['memorabilia'])
+
+    def test_workshop(self):
+        (self.root / 'index.html').write_text('<title>Sampler</title>')
+        for key in ('logo', 'marquee', 'emblem', 'artwork'):
+            (self.root / f'{key}.webp').write_bytes(b'art')
+        fields = dict(controls='pads', profile='steps', crown='sound', finish='satin',
+                      style='Custom beat machine', variant='red edition')
+        self.manifest({'path': '.', **fields})
+        project = self.create(self.root)[0]
+        for key, value in fields.items():
+            self.assertEqual(project[key], value)
+        for key in ('logo', 'marquee', 'emblem', 'artwork'):
+            self.assertEqual(project[key], f'p01/{key}.webp')
+
+    def test_sculpture(self):
+        piece = dict(shape='ring', at=[.03, .17, 0], size=[.3, .011, .01],
+                     color='#ffe2ae', surface='litEdge', tilt=35, turn=-23)
+        self.manifest({'url': 'https://example.org', 'sculpture': [piece]})
+        self.assertEqual(self.create(self.root)[0]['sculpture'], [piece])
+
+    def test_invalid_design(self):
+        piece = dict(shape='box', at=[0, .2, 0], size=[.13, .03, .03], color='#ffcc99')
+        for fields in [dict(controls='unknown'), dict(finish='?'), dict(profile='?'),
+                       dict(crown='?'), dict(sculpture=[piece] * 49),
+                       dict(sculpture=[dict(piece, at=[0, -7, 0])]),
+                       dict(sculpture=[dict(piece, turn=float('nan'))]),
+                       dict(sculpture=[dict(piece, surface='lamp:unknown')]),
+                       dict(emblem='../escape.png')]:
+            self.manifest({'url': 'https://example.org', **fields})
+            self.create(self.root, fails=True)
+            self.assertFalse(self.out.exists())
+
+    def test_invalid_decor(self):
+        for decor in [dict(posters=['bad']), dict(posters=[]), dict(posters=['club'] * 25),
+                      dict(posters=[{'path': '../art.webp'}]), dict(memorabilia=['missing'])]:
+            data = {'projects': [{'url': 'https://example.org'}], 'decor': decor}
+            (self.root / 'portfolio.json').write_text(json.dumps(data))
+            self.create(self.root, fails=True)
+            self.assertFalse(self.out.exists())
 
     def test_cabinet_style(self):
         self.manifest({'title':'Grand Prix', 'url':'https://example.com/', 'cabinet':'racing'})

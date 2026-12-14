@@ -5,19 +5,133 @@
       "title": "Redline",
       "path": "race.html",
       "kind": "game",
-      "color": "#ff583d"
+      "color": "#ff583d",
+      "poster": "race.webp",
+      "style": "Grand prix at sunset",
+      "crown": "road",
+      "controls": "wheel",
+      "finish": "alloy",
+      "profile": "slope"
     },
     {
       "title": "Iris",
       "path": "iris.html",
       "kind": "app",
-      "color": "#60f1d2"
+      "color": "#60f1d2",
+      "poster": "iris.jpg",
+      "style": "drawing and spirograph",
+      "crown": "bloom",
+      "controls": "ball",
+      "finish": "satin",
+      "profile": "curve",
+      "sculpture": [
+        {"shape":"box","at":[0,0.019,0],"size":[0.49,0.038,0.2],"color":"#1c2237","surface":"metal"},
+        {"shape":"drum","at":[0,0.099,0],"size":[0.025,0.174,0.036],"color":"#b06d3d","surface":"metal"},
+        {"shape":"ring","at":[0.098,0.185,0],"size":[0.178,0.009,0.01],"color":"#77ffe3","surface":"litEdge","turn":0,"tilt":0},
+        {"shape":"ring","at":[0.085,0.216,0.038],"size":[0.178,0.009,0.01],"color":"#38bbc1","surface":"litEdge","turn":30,"tilt":22},
+        {"shape":"ring","at":[0.049,0.239,0.038],"size":[0.178,0.009,0.01],"color":"#c6ffd3","surface":"litEdge","turn":30,"tilt":38},
+        {"shape":"ring","at":[0,0.247,0],"size":[0.178,0.009,0.01],"color":"#3693c5","surface":"litEdge","turn":0,"tilt":44},
+        {"shape":"ring","at":[-0.049,0.239,-0.038],"size":[0.178,0.009,0.01],"color":"#77ffe3","surface":"litEdge","turn":-30,"tilt":38},
+        {"shape":"ring","at":[-0.085,0.216,-0.038],"size":[0.178,0.009,0.01],"color":"#38bbc1","surface":"litEdge","turn":-30,"tilt":22},
+        {"shape":"ring","at":[-0.098,0.185,0],"size":[0.178,0.009,0.01],"color":"#c6ffd3","surface":"litEdge","turn":0,"tilt":0},
+        {"shape":"ring","at":[-0.085,0.154,0.038],"size":[0.178,0.009,0.01],"color":"#3693c5","surface":"litEdge","turn":30,"tilt":-22},
+        {"shape":"ring","at":[-0.049,0.131,0.038],"size":[0.178,0.009,0.01],"color":"#77ffe3","surface":"litEdge","turn":30,"tilt":-38},
+        {"shape":"ring","at":[0,0.123,0],"size":[0.178,0.009,0.01],"color":"#38bbc1","surface":"litEdge","turn":0,"tilt":-44},
+        {"shape":"ring","at":[0.049,0.131,-0.038],"size":[0.178,0.009,0.01],"color":"#c6ffd3","surface":"litEdge","turn":-30,"tilt":-38},
+        {"shape":"ring","at":[0.085,0.154,-0.038],"size":[0.178,0.009,0.01],"color":"#3693c5","surface":"litEdge","turn":-30,"tilt":-22},
+        {"shape":"ball","at":[0,0.183,0.049],"size":[0.081,0.081,0.081],"color":"#faf3a3","surface":"litEdge"}
+      ]
     },
     {
       "title": "Moonshot",
       "path": "moon.html",
       "kind": "game",
-      "color": "#ff87c2"
+      "color": "#ff87c2",
+      "poster": "moon.webp",
+      "style": "moon flight",
+      "crown": "orbit",
+      "controls": "solo",
+      "finish": "enamel",
+      "profile": "arch"
+    },
+    {
+      "title": "Sky Hook",
+      "kind": "game",
+      "path": "sky-hook.html",
+      "style": "Sunset basketball",
+      "poster": "sky-hook.webp",
+      "logo": "sky-hook-logo.png",
+      "profile": "steps",
+      "controls": "sticks",
+      "crown": "hoops",
+      "finish": "enamel"
+    },
+    {
+      "title": "Side B",
+      "kind": "app",
+      "path": "side-b.html",
+      "poster": "side-b.webp",
+      "logo": "side-b-logo.png",
+      "style": "Vinyl record label maker",
+      "profile": "spines",
+      "controls": "mix",
+      "crown": "vinyl",
+      "finish": "alloy"
+    },
+    {
+      "title": "Koi",
+      "kind": "app",
+      "path": "koi.html",
+      "poster": "koi.webp",
+      "emblem": "koi-sign.png",
+      "style": "A quiet pond garden",
+      "profile": "sweep",
+      "controls": "dials",
+      "finish": "satin"
     }
-  ]
+  ],
+  "decor": {
+    "posters": [
+      "wave",
+      "travel",
+      "kobe",
+      "headon",
+      "asakusa",
+      "psx",
+      "nintendo",
+      "sharaku",
+      "railway",
+      "fuji",
+      "monaco",
+      "book1",
+      "scope",
+      "night",
+      "taito",
+      "film2",
+      "ch8",
+      "rain",
+      "carp",
+      "calpis",
+      "sfc",
+      "puck9"
+    ],
+    "memorabilia": [
+      "daruma",
+      "vinyl",
+      "bonsai",
+      "headphones",
+      "robot",
+      "camera",
+      "pocket",
+      "trophy",
+      "manga",
+      "ramune",
+      "gamepad",
+      "tapes",
+      "boombox",
+      "lamp",
+      "globe",
+      "film"
+    ]
+  }
 }

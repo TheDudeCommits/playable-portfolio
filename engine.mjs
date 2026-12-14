@@ -38,11 +38,23 @@ for (const name of readdirSync('src/textures').sort()) {
   stock[name.slice(0, -5)] =
     'data:image/webp;base64,' + readFileSync('src/textures/' + name).toString('base64');
 }
+function picture(path) {
+  const type = path.split('.').pop().replace(/^jpg$/, 'jpeg');
+  return 'data:image/' + type + ';base64,' + readFileSync(path).toString('base64');
+}
+const archive = JSON.parse(read(root + 'collection.json'));
+archive.images = {};
+archive.sheet = picture('src/items.webp');
+for (const id of Object.keys(archive.walls)) {
+  if (!stock[id]) archive.images[id] = picture('src/prints/' + id + '.webp');
+}
 let html = read('src/index.html').replace(
   '<!-- FILM -->',
   () =>
     '<!--\n' +
     read('src/textures/SOURCES.md') +
+    '\n' +
+    read('src/prints/SOURCES.md') +
     '\n-->\n<script type="application/json" id="stock">' +
     JSON.stringify(stock) +
     '</script>',
@@ -57,11 +69,20 @@ example.projects = example.projects.map(({ path, ...project }) => ({
   local: true,
   example: read(root + 'examples/' + path),
 }));
+for (const project of example.projects) {
+  for (const key of ['poster', 'logo', 'marquee', 'emblem', 'artwork'])
+    if (project[key]) project[key] = picture(root + 'examples/' + project[key]);
+}
 const demoData = JSON.stringify(example).replaceAll('<', '\\u003c');
 html = html.replace('<!-- INSERT STUDIO -->', () =>
   read('src/studio.html').replace(
     '<!-- EXAMPLES -->',
-    () => '<script id="examples" type="application/json">' + demoData + '</script>',
+    () =>
+      '<script type="application/json" id="archive">' +
+      JSON.stringify(archive) +
+      '</script>\n<script id="examples" type="application/json">' +
+      demoData +
+      '</script>',
   ),
 );
 html = html.replace(/<script defer src="([a-z]+)\.js"><\/script>/g, (_, name) => {
@@ -72,7 +93,11 @@ html = html.replace(/<script defer src="([a-z]+)\.js"><\/script>/g, (_, name) =>
 writeFileSync(root + 'playable-portfolio.html', html);
 
 if (process.argv[2] === '--demo') {
+  const selected = Object.fromEntries(
+    example.decor.posters.filter((id) => archive.images[id]).map((id) => [id, archive.images[id]]),
+  );
   const demo = html
+    .replace(JSON.stringify(stock), () => JSON.stringify({ ...stock, ...selected }))
     .replace(/<!-- studio -->[\s\S]*?<!-- \/studio -->/, '')
     .replace('<title>Playable Portfolio</title>', '<title>Night Shift</title>')
     .replace(

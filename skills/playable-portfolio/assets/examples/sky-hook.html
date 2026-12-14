@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sky Hook</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #fff7d7;
+      background: #221733;
+      font: 600 15px system-ui;
+      text-align: center;
+      min-height: 100svh;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      max-width: min(100vw, 117svh);
+      width: 100%;
+      aspect-ratio: 4/3;
+      cursor: crosshair;
+    }
+    footer {
+      padding: 10px 12px;
+      font-size: clamp(12px, 2.2vh, 16px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button,
+    input,
+    a {
+      font: inherit;
+      border: 0;
+      color: inherit;
+      background: #fff2;
+      border-radius: 8px;
+      padding: 7px 12px;
+      text-decoration: none;
+    }
+    button,
+    a {
+      cursor: pointer;
+    }
+    input {
+      width: 10em;
+    }
+    button:hover,
+    a:hover {
+      background: #fff3;
+    }
+  </style>
+  <canvas
+    width="960"
+    height="720"
+    aria-label="Drag toward the hoop and release. Use arrow keys and Space on a keyboard."
+  ></canvas>
+  <footer>Drag toward the hoop and release · Arrows to aim, Space to shoot</footer>
+  <script>
+    const canvas = document.querySelector('canvas'),
+      c = canvas.getContext('2d');
+    const sky = document.createElement('canvas');
+    sky.width = 960;
+    sky.height = 720;
+    const g = sky.getContext('2d'),
+      tau = 2 * Math.PI;
+    const grad = g.createLinearGradient(0, 0, 0, 610);
+    for (const [y, col] of [
+      [0, '#272360'],
+      [0.35, '#b54f90'],
+      [0.75, '#ff9358'],
+      [1, '#ffd180'],
+    ])
+      grad.addColorStop(y, col);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 960, 720);
+    g.fillStyle = '#ffe398';
+    g.beginPath();
+    g.arc(518, 356, 161, 0, tau);
+    g.fill();
+    for (let k = 1; k < 11; k++) {
+      g.fillStyle = '#ff9765';
+      g.fillRect(320, 345 + 13 * k, 370, k * 0.71);
+    }
+    let seed = 116;
+    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let j = 0; j < 3; j++) {
+      for (let x = 0; x < 960; ) {
+        const w = 27 + random() * 76,
+          y = 322 + random() * 140 + j * 69 - (x - 480) ** 2 * 0.00035;
+        g.fillStyle = ['#a54c77', '#602f61', '#292046'][j];
+        g.fillRect(x, y, w, 620 - y);
+        g.fillRect(x + w * 0.2, y - 18, w * 0.47, 23);
+        g.fillRect(x + w * 0.5, y - 53, 4, 64);
+        for (let t = x + 4; t < x + w - 9; t += 12)
+          for (let i = y + 10; i < 604; i += 17)
+            if (random() < 0.34) {
+              g.fillStyle = random() < 0.5 ? '#ffb669' : '#da6876';
+              g.fillRect(t, i, 6, 8);
+            }
+        x += w;
+      }
+    }
+    g.fillStyle = '#40274a';
+    g.fillRect(0, 596, 960, 124);
+    for (let x = -1200; x < 1800; x += 108) {
+      g.lineWidth = 2;
+      g.strokeStyle = '#bd5a63';
+      g.beginPath();
+      g.moveTo(480, 498);
+      g.lineTo(x, 912);
+      g.stroke();
+    }
+    g.strokeStyle = '#ffe4c4';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.ellipse(729, 616, 298, 53, 0, 0, tau);
+    g.stroke();
+    const start = { x: 178, y: 532 },
+      gravity = 982;
+    let hoop = 804,
+      level = 273,
+      b,
+      dx = 630,
+      dy = -747,
+      score = 0,
+      attempt = 0,
+      last = 0,
+      scored = false,
+      aiming = false;
+    function reset() {
+      b = { ...start, vx: 0, vy: 0 };
+      scored = false;
+    }
+    function shot() {
+      if (b.vx !== 0) return;
+      b.vx = dx;
+      b.vy = dy;
+      attempt++;
+    }
+    function adjust(e) {
+      const r = canvas.getBoundingClientRect();
+      dx = Math.max(250, Math.min(850, 540 + ((e.clientX - r.left - r.width * 0.5) * 520) / r.width));
+      dy = Math.max(-921, Math.min(-436, -540 + ((e.clientY - r.top - r.height * 0.72) * 647) / r.height));
+    }
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      aiming = true;
+      adjust(e);
+    };
+    canvas.onpointermove = (e) => {
+      if (aiming) adjust(e);
+    };
+    canvas.onpointerup = (e) => {
+      if (aiming) {
+        aiming = false;
+        shot();
+      }
+    };
+    canvas.onpointercancel = () => (aiming = false);
+    onkeydown = (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        shot();
+      }
+      dx = Math.max(
+        250,
+        Math.min(850, dx + (e.key === 'ArrowRight' ? 12 : e.key === 'ArrowLeft' ? -12 : 0)),
+      );
+      dy = Math.max(
+        -921,
+        Math.min(-436, dy + (e.key === 'ArrowUp' ? -12 : e.key === 'ArrowDown' ? 12 : 0)),
+      );
+    };
+    function tick(t) {
+      const dt = Math.min(0.035, (t - last) * 0.001);
+      last = t;
+      if (b.vx) {
+        const old = b.y;
+        b.x += dt * b.vx;
+        b.y += b.vy * dt + (gravity * dt * dt) / 2;
+        b.vy += dt * gravity;
+        if (b.vy > 0 && old <= level && b.y > level && Math.abs(b.x - hoop) < 46) {
+          scored = true;
+          score++;
+          b.vx *= 0.24;
+        }
+        if (b.y > 776 || b.x > 1054) {
+          if (scored) {
+            hoop = 684 + random() * 136;
+            level = 189 + random() * 165;
+          }
+          reset();
+        }
+      }
+      c.drawImage(sky, 0, 0);
+      c.fillStyle = '#282039';
+      c.fillRect(hoop + 78, level - 152, 21, 730 - level);
+      c.fillStyle = '#fff6df';
+      c.fillRect(hoop + 66, level - 173, 18, 222);
+      c.strokeStyle = '#fff5e9';
+      c.lineWidth = 3;
+      for (let j = -5; j <= 5; j++)
+        for (let s of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(hoop + 13 * j, level);
+          c.lineTo(hoop + j * 8 + s * 8, level + 85);
+          c.stroke();
+        }
+      c.fillStyle = scored ? '#70ffc1' : '#ff5429';
+      c.fillRect(hoop - 75, level - 5, 147, 13);
+      if (!b.vx)
+        for (let k = 1; k < 25; k++) {
+          const u = k * 0.05;
+          c.fillStyle = '#fff3daba';
+          c.beginPath();
+          c.arc(b.x + u * dx, b.y + u * dy + (gravity * u * u) / 2, k % 2 ? 4 : 5, 0, tau);
+          c.fill();
+        }
+      c.save();
+      c.translate(b.x, b.y);
+      c.rotate(b.x * 0.008);
+      c.strokeStyle = '#341f35';
+      c.fillStyle = '#ff8133';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.arc(0, 0, 39, 0, tau);
+      c.fill();
+      c.stroke();
+      c.clip();
+      c.beginPath();
+      c.moveTo(-45, 0);
+      c.lineTo(45, 0);
+      c.moveTo(0, -45);
+      c.lineTo(0, 45);
+      c.stroke();
+      for (let j of [-1, 1]) {
+        c.beginPath();
+        c.arc(j * 49, 0, 31, 0, tau);
+        c.stroke();
+      }
+      c.restore();
+      c.fillStyle = '#fff2bd';
+      c.font = 'italic 1000 42px Arial';
+      c.fillText('SKY HOOK', 37, 64);
+      c.font = 'bold 32px monospace';
+      c.fillText(score + ' / ' + attempt, 775, 62);
+      if (scored) {
+        c.textAlign = 'center';
+        c.fillStyle = '#92ffd2';
+        c.font = 'italic 1000 54px Arial';
+        c.fillText('SWISH!', 480, 152);
+        c.textAlign = 'start';
+      }
+      requestAnimationFrame(tick);
+    }
+    reset();
+    tick(0);
+  </script>
+</html>

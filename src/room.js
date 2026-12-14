@@ -14,7 +14,7 @@
     closing = false;
   const active = () => !session.open && !menu.open && !document.hidden;
   projects.forEach((p, i) => {
-    p.color ||= colors[i % colors.length];
+    p.swatch = p.color || colors[i % colors.length];
     // Only the bundled single-file demo supplies these trusted inline pages.
     if (p.local && p.example)
       p.url = URL.createObjectURL(new Blob([p.example], { type: 'text/html;charset=utf-8' }));
@@ -50,7 +50,9 @@
     frame.title = p.title;
     frame.setAttribute('allow', 'fullscreen; gamepad; autoplay');
     // Local exports are trusted user projects. Remote URLs never get a frame.
-    frame.src = p.url;
+    // srcdoc keeps Escape connected to the parent when the demo opens from disk.
+    if (p.example) frame.srcdoc = p.example;
+    else frame.src = p.url;
     frame.onload = () => {
       if (!session.open || !frame.isConnected) return;
       frame.focus({ preventScroll: true });
@@ -110,7 +112,7 @@
       const link = document.createElement(p.local ? 'button' : 'a');
       const lamp = document.createElement('b'),
         kind = document.createElement('i');
-      lamp.style.setProperty('--ink', p.color);
+      lamp.style.setProperty('--ink', p.swatch);
       kind.textContent = p.kind + (p.local ? '' : ' ↗');
       link.append(lamp, document.createTextNode(p.title), kind);
       if (p.local) link.onclick = () => launch(i);

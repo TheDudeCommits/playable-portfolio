@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Koi</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #fff7d7;
+      background: #0a262b;
+      font: 600 15px system-ui;
+      text-align: center;
+      min-height: 100svh;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      max-width: min(100vw, 117svh);
+      width: 100%;
+      aspect-ratio: 4/3;
+      cursor: crosshair;
+    }
+    footer {
+      padding: 10px 12px;
+      font-size: clamp(12px, 2.2vh, 16px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button,
+    input,
+    a {
+      font: inherit;
+      border: 0;
+      color: inherit;
+      background: #fff2;
+      border-radius: 8px;
+      padding: 7px 12px;
+      text-decoration: none;
+    }
+    button,
+    a {
+      cursor: pointer;
+    }
+    input {
+      width: 10em;
+    }
+    button:hover,
+    a:hover {
+      background: #fff3;
+    }
+  </style>
+  <canvas width="1120" height="840" aria-label="Touch the water to feed the koi"></canvas>
+  <footer>Tap the water to feed the koi <button>Pause</button></footer>
+  <script>
+    const cv = document.querySelector('canvas'),
+      c = cv.getContext('2d'),
+      tau = 2 * Math.PI;
+    const colors = ['#ff632b', '#fff3c4', '#ffac25', '#ed3911', '#f5f8d9', '#fca635', '#ff4e26'];
+    let seed = 57233,
+      rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+    const pad = document.createElement('canvas');
+    pad.width = cv.width;
+    pad.height = cv.height;
+    const g = pad.getContext('2d'),
+      pool = g.createLinearGradient(0, 0, 1000, 800);
+    pool.addColorStop(0, '#164743');
+    pool.addColorStop(0.53, '#127571');
+    pool.addColorStop(1, '#072735');
+    g.fillStyle = pool;
+    g.fillRect(0, 0, 1120, 840);
+    for (let k = 0; k < 380; k++) {
+      g.strokeStyle = '#ceffeb14';
+      g.lineWidth = 0.5 + rand() * 2;
+      g.beginPath();
+      g.ellipse(rand() * 1120, rand() * 840, rand() * 72, 12 + rand() * 22, -0.31, 0, tau);
+      g.stroke();
+    }
+    function oval(ctx, x, y, w, h, angle, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(x, y, w, h, angle, 0, tau);
+      ctx.fill();
+    }
+    for (let n = 0; n < 22; n++) {
+      const x = n % 2 ? rand() * 368 : 1120 - rand() * 330,
+        y = n % 2 ? rand() * 224 : 840 - rand() * 234;
+      const r = 36 + rand() * 65;
+      g.save();
+      g.translate(x, y);
+      g.rotate(rand() * tau);
+      g.shadowColor = '#0020278c';
+      g.shadowBlur = 21;
+      g.shadowOffsetY = 12;
+      g.fillStyle = ['#83a645', '#407842', '#155a44', '#698f42'][n % 4];
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, r, 0.5, tau);
+      g.fill();
+      g.shadowColor = 'transparent';
+      g.strokeStyle = '#daf18e55';
+      for (let i = 1; i < 12; i++) {
+        g.rotate(0.514);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(r * 0.9, 0);
+        g.stroke();
+      }
+      if (n > 17) {
+        for (let j = 0; j < 13; j++) {
+          g.rotate(2.4);
+          oval(g, 23, 0, 24, 11, 0, j % 2 ? '#fff2cc' : '#ff9aa5');
+        }
+        oval(g, 0, 0, 12, 12, 0, '#f8b343');
+      }
+      g.restore();
+    }
+    const fish = colors.map((color, i) => ({
+      x: 186 + i * 124,
+      y: 380 + 162 * Math.sin(i * 3.99),
+      a: i * 2.04,
+      k: i * 0.65,
+      s: 0.78 + rand() * 0.45,
+      color,
+    }));
+    let ripples = [],
+      food = [],
+      last = 0,
+      paused = false,
+      time = 0;
+    cv.onpointerdown = (e) => {
+      const r = cv.getBoundingClientRect(),
+        x = ((e.clientX - r.left) * 1120) / r.width,
+        y = ((e.clientY - r.top) * 840) / r.height;
+      ripples.push({ x, y, t: time });
+      food.push({ x, y, t: time });
+      if (food.length > 12) food.shift();
+      if (paused) toggle();
+    };
+    function step(t) {
+      const dt = Math.min(0.04, (t - last) * 0.001);
+      last = t;
+      time += dt;
+      c.drawImage(pad, 0, 0);
+      for (const f of fish) {
+        const closest = food.reduce(
+          (best, p) =>
+            !best || Math.hypot(p.x - f.x, p.y - f.y) < Math.hypot(best.x - f.x, best.y - f.y) ? p : best,
+          null,
+        );
+        const target = closest || {
+          x: 560 + 350 * Math.sin(f.k + time * 0.27),
+          y: 417 + 223 * Math.cos(f.k * 3 + time * 0.39),
+        };
+        const dx = target.x - f.x,
+          dy = target.y - f.y,
+          d = Math.hypot(dx, dy),
+          turn = Math.atan2(dy, dx) - f.a;
+        if (closest && d < 38) food.splice(food.indexOf(closest), 1);
+        f.a += Math.sin(turn) * dt * 3;
+        if (!closest && Math.cos(turn) < -0.9) f.a += 2.3 * dt;
+        const speed = closest ? 157 : 67;
+        f.x += Math.cos(f.a) * dt * speed;
+        f.y += Math.sin(f.a) * dt * speed;
+        c.save();
+        c.translate(f.x, f.y);
+        c.rotate(f.a);
+        c.scale(f.s, f.s);
+        const swish = 15 * Math.sin(time * 4 + f.k);
+        oval(c, -7, 17, 73, 29, 0, '#031a2d65');
+        for (const s of [-1, 1]) {
+          oval(c, -79, swish + s * 9, 28, 9, -s * 0.46 - swish * 0.01, '#fff0c5c9');
+          oval(c, 5, s * 28, 24, 10, -s * 0.58, '#fff3bdc4');
+        }
+        oval(c, -40, swish * 0.3, 38, 13, -swish * 0.015, f.color);
+        oval(c, 4, 0, 53, 26, 0, f.color);
+        for (let j = 0; j < 4; j++)
+          oval(
+            c,
+            j * 19 - 28,
+            8 * Math.cos(f.k * 19 + j * 26),
+            15,
+            11,
+            0.32,
+            f.color[1] === 'f' && f.color[2] === 'f' && f.color[3] !== 'f' ? '#fff9da' : '#eb4824',
+          );
+        for (const s of [-1, 1]) {
+          oval(c, 41, s * 14, 5, 5, 0, '#1d2734');
+          oval(c, 42, s * 14, 1.4, 1.4, 0, '#fff');
+        }
+        oval(c, -4, 0, 31, 3, 0, '#fff9ccac');
+        c.restore();
+      }
+      food = food.filter((v) => time - v.t < 7);
+      ripples = ripples.filter((v) => time - v.t < 1.8);
+      for (const p of food) oval(c, p.x, p.y, 6, 6, 0, '#fdbe45');
+      for (const p of ripples) {
+        c.strokeStyle = 'rgba(255,255,255,' + (0.7 - 0.38 * (time - p.t)) + ')';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(p.x, p.y, 8 + (time - p.t) * 111, 0, tau);
+        c.stroke();
+      }
+      if (!paused) raf = requestAnimationFrame(step);
+    }
+    let raf;
+    function toggle() {
+      paused = !paused;
+      document.querySelector('button').textContent = paused ? 'Resume' : 'Pause';
+      if (paused) cancelAnimationFrame(raf);
+      else raf = requestAnimationFrame(step);
+    }
+    document.querySelector('button').onclick = toggle;
+    step(0);
+  </script>
+</html>
