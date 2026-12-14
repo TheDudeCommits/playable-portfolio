@@ -1,14 +1,18 @@
 # Playable Portfolio
 
-Turn your games, apps and websites into a small, walkable arcade. Each project gets its own light box, controls and screen. The room runs locally in a browser and can be hosted as a static site.
+Build a walkable arcade for your games, apps and websites. Each project gets a curved screen, cabinet artwork and controls. The room works offline and can be hosted as a static site.
+
+**[Download the playable demo](https://github.com/TheDudeCommits/playable-portfolio/releases/latest/download/playable-portfolio-demo.html)** and open the HTML file in a browser to explore Night Shift. The three examples are inside.
 
 ![Three cabinets and a neon Night Shift sign in the example room](docs/night-shift.jpg)
 
-[View the phone layout](docs/mobile.jpg)
+[Inspect the racing cabinet](docs/cabinet.jpg) · [View the phone layout](docs/mobile.jpg) · [See a 15-project room](docs/collection.jpg)
+
+The demo and your generated room use the same renderer, with warm and cool fluorescent lighting baked in Blender Cycles. Reflections move across the worn tile floor as you walk past the machines. The display cases, capsule toys, paper lanterns and [archival Japanese prints](src/textures/SOURCES.md) are built in. The browser needs WebGL 2 for the 3D room. The directory remains usable without it.
 
 ## Start with links
 
-**[Download the offline builder](https://github.com/TheDudeCommits/playable-portfolio/releases/latest/download/playable-portfolio.html)** and open it in a browser. Name the room, add your project URLs and choose **Save arcade**. Open the resulting `arcade.html` or upload it as `index.html`. The editor and renderer are built into the file. There are no accounts, API keys or CDN requests. Linked projects open in new tabs and need their usual network connection.
+**[Download the offline builder](https://github.com/TheDudeCommits/playable-portfolio/releases/latest/download/playable-portfolio.html)** and open it in a browser. Name the room, add your project URLs, optionally choose cover images and select **Save arcade**. Open the resulting `arcade.html` or upload it as `index.html`. The editor and renderer are built into the file. There are no accounts, API keys or CDN requests. Linked projects open in new tabs and need their usual network connection.
 
 ## Build with an agent
 
@@ -49,7 +53,7 @@ Each build uses a fresh output directory. For hosting, upload the contents of th
 
 ### Add covers, clips and custom colors
 
-Put `poster.webp` and optionally `clip.mp4` in each build directory. A 4∶3 cover and a short, silent H.264 loop work well. A cabinet without media gets illustrated artwork. For precise control, give the builder a `portfolio.json` instead of a folder.
+Put `poster.webp` and optionally `clip.mp4` in each build directory. A 4∶3 cover and a short, silent H.264 loop work well. Your cover also appears on the side panels and in the marquee. A cabinet without media gets illustrated artwork. For precise control, give the builder a `portfolio.json` instead of a folder.
 
 ```json
 {
@@ -58,6 +62,7 @@ Put `poster.webp` and optionally `clip.mp4` in each build directory. A 4∶3 cov
     {
       "title": "Night Drive",
       "path": "racer",
+      "cabinet": "racing",
       "poster": "racer/poster.webp",
       "clip": "racer/clip.mp4",
       "color": "#ff674e"
@@ -72,7 +77,7 @@ Put `poster.webp` and optionally `clip.mp4` in each build directory. A 4∶3 cov
 }
 ```
 
-Paths are relative to the catalog. Use a six-digit hex color. `kind` defaults to `game`. The first title gets the center spot. Each additional group of three adds a bay.
+Paths are relative to the catalog. Use a six-digit hex color. `kind` defaults to `game`. The first title is on the left as you enter. Each set of four adds a section to the aisle. The generator chooses a keyboard and trackball for apps, a wheel for recognizable racing titles and twin sticks for other games. Set `cabinet` to `racing`, `keyboard`, `joystick` or `orbit` to choose a specific machine.
 
 ```sh
 python skills/playable-portfolio/scripts/build.py ./portfolio.json --out ./showcase
@@ -85,12 +90,13 @@ Use only trusted static exports and assets you can share. Local apps run on the 
 | Action | Controls |
 | --- | --- |
 | Move and look around | W A S D and drag |
+| Return to the entrance | Home |
 | Change cabinets | Left and right arrows, on-screen arrows or swipe |
 | Open | Tap the screen or press Enter |
 | Browse every project | Directory or G |
 | Leave an embedded project | Arcade, Escape or browser Back |
 
-The room draws nearby bays, pauses while a project is open and loads at most one muted preview at a time. Reduced motion and data saver skip video previews. A simple directory is available without WebGL 2.
+Room lighting and materials are included in the HTML, about 4.4 MB before adding your own media. Static views stop redrawing when the camera settles. Local projects load on launch and release their iframe when you exit. Only the selected cabinet can play a muted preview. Reduced motion and data saver skip previews.
 
 ## Development
 
@@ -102,4 +108,13 @@ node engine.mjs
 python -B -m unittest discover -s tests
 ```
 
-[MIT](LICENSE). Three.js is bundled under its MIT license. Both notices travel with the HTML. The license covers this kit and its original examples. You retain your own projects and artwork.
+The optional browser test needs Playwright and a WebGL 2 capable Chromium browser. Set `CHROME_PATH` to an installed Chromium executable if needed. On systems that require ANGLE with Vulkan, set `PORTFOLIO_VULKAN=1` for the test. Use an existing temporary directory for the demo.
+
+```sh
+node engine.mjs --demo /path/to/temp
+node tests/browser.mjs /path/to/temp/playable-portfolio-demo.html
+```
+
+See [Rebaking the light](bake/README.md) if changing the geometry or light placement. Adding projects or changing their artwork needs no bake.
+
+[MIT](LICENSE) covers the original kit and examples. Three.js is included under its MIT license. Both license notices and the [scan and print credits](src/textures/SOURCES.md) travel with the HTML. You retain your projects and artwork.

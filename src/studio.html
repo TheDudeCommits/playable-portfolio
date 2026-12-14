@@ -11,13 +11,17 @@
     #setup fieldset{display:grid;grid-template-columns:1fr 92px 44px;gap:7px;min-width:0;padding:0;margin:10px 0 19px;border:none}
     #setup fieldset button{padding:0;width:44px;font-size:21px}
     #setup [type=url]{grid-column:1/-1}
+    #setup .cover{grid-column:1/-1;display:flex;align-items:center;color:#dcc7cf;font-size:13px;margin:0;flex-wrap:wrap}
+    #setup [type=file]{font-size:12px;color:#ccb6c3;padding:4px 6px;max-width:100%;border:none;}
+    #setup ::file-selector-button{border:0;background:#513643;color:white;font-weight:600;border-radius:4px;padding:6px;cursor:pointer}
     #setup footer{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:26px}
     #setup [type=submit]{background:#ffd79a;color:#200d19}
     #setup output{display:block;color:#81e0c5;font-size:14px;margin-top:12px}
   </style>
   <div id="setup">
     <form>
-      <small>Playable Portfolio &nbsp; / &nbsp; 01</small>
+      <button type="button" id="tour" style="float:right">Explore demo ↗</button>
+      <small>Playable Portfolio &nbsp; / &nbsp; 02</small>
       <h1>Build your arcade</h1>
       <p>Give each game or app a cabinet. Save a single HTML file to open or host anywhere. Everything stays in this browser.</p>
       <label>Neon sign<input id="signText" required maxlength="32" value="Night Shift"></label>
@@ -37,14 +41,16 @@
     <select aria-label="Cabinet type"><option value="game">Game</option><option value="app">App</option></select>
     <button type="button" aria-label="Remove cabinet">×</button>
     <input aria-label="Project link" type="url" required placeholder="https://…" pattern="https?://.+">
+    <label class="cover">Cover art (optional)<input type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label>
   </fieldset>
 </template>
+<!-- EXAMPLES -->
 <script id="maker">
 document.addEventListener('DOMContentLoaded', () => {
   const $=id=>document.getElementById(id);
   // Capture the pristine document before mounting any editable controls.
   const original=document.documentElement.cloneNode(true);
-  original.querySelectorAll('#maker,#studio,#row').forEach(n=>n.remove());
+  original.querySelectorAll('#maker,#studio,#row,#examples').forEach(n=>n.remove());
   document.querySelector('main').hidden=true;
   document.body.append($('studio').content.cloneNode(true));
   const form=$('setup').querySelector('form');
@@ -58,7 +64,34 @@ document.addEventListener('DOMContentLoaded', () => {
     block.querySelector('input').focus();
   }
   add();$('add').onclick=add;$('signText').focus();
-  form.onsubmit=e=>{
+  function room(title,projects){
+    original.querySelector('title').textContent=title;
+    original.querySelector('#data').textContent=JSON.stringify({title,projects}).replace(/</g,'\\u003c');
+    return URL.createObjectURL(new Blob(['<!doctype html>\n',original.outerHTML],{type:'text/html;charset=utf-8'}));
+  }
+  $('tour').onclick=()=>{
+    const sample=JSON.parse($('examples').textContent);
+    const url=room(sample.title,sample.projects);
+    window.open(url,'_blank','noopener,noreferrer');
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  };
+  async function cover(file) {
+    if(!file)return;
+    const source=URL.createObjectURL(file);
+    try{
+      const img=new Image(); img.src=source;
+      await img.decode();
+      const c=document.createElement('canvas');
+      const scale=Math.min(1,1024/img.width,900/img.height);
+      c.width=Math.max(1,Math.round(img.width*scale));
+      c.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#151423';ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img,0,0,c.width,c.height);
+      return c.toDataURL('image/webp',.91);
+    }finally{URL.revokeObjectURL(source);}
+  }
+  form.onsubmit=async e=>{
     e.preventDefault();
     const projects=[];
     for(const row of $('rows').children) {
@@ -70,14 +103,18 @@ document.addEventListener('DOMContentLoaded', () => {
         link.oninput=()=>link.setCustomValidity('');
         link.reportValidity();return;
       }
-      projects.push({title:name.value.trim()||url.hostname,url:url.href,kind:row.querySelector('select').value});
+      const input=row.querySelector('input[type=file]');
+      let poster;
+      try{poster=await cover(input.files[0]);}catch{
+        input.setCustomValidity('Choose a readable cover image.');
+        input.onchange=()=>input.setCustomValidity('');
+        input.reportValidity();return;
+      }
+      projects.push({title:name.value.trim()||url.hostname,url:url.href,kind:row.querySelector('select').value,poster});
     }
     const title=$('signText').value.trim()||'Arcade';
-    original.querySelector('title').textContent=title;
-    original.querySelector('#data').textContent=JSON.stringify({title,projects}).replace(/</g,'\\u003c');
-    const blob=new Blob(['<!doctype html>\n',original.outerHTML],{type:'text/html;charset=utf-8'});
     const anchor=document.createElement('a');
-    anchor.download='arcade.html';anchor.href=URL.createObjectURL(blob);
+    anchor.download='arcade.html';anchor.href=room(title,projects);
     anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),15000);
     form.querySelector('output').textContent='Open arcade.html to visit your room.';
   };

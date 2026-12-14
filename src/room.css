@@ -30,9 +30,7 @@ main,
 }
 #shade {
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 77% 81% at 50% 45%, #05031400 45%, #08031166 90%, #080311a1),
-    linear-gradient(transparent 79%, #0705109c);
+  background: linear-gradient(transparent 84%, #07051044);
 }
 button,
 a {

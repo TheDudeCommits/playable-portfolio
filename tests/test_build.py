@@ -43,6 +43,30 @@ class RoomTest(TestCase):
         self.assertEqual([p['kind'] for p in items], ['game', 'app', 'game'])
         self.assertTrue(all((self.out / p['url']).is_file() for p in items))
 
+    def test_embedded_room(self):
+        import base64
+        self.create('--demo')
+        stock = json.loads(re.search('<script type="application/json" id="stock">(.+?)</script>',
+                                     self.page).group(1))
+        for key in ('light', 'brick', 'tile', 'wood', 'vinyl', 'district', 'rain'):
+            self.assertIn(key, stock)
+            binary = base64.b64decode(stock[key].split(',', 1)[1], validate=True)
+            self.assertEqual(binary[8:12], b'WEBP')
+        self.assertNotIn('id="examples"', self.page)
+        self.assertNotIn('id="maker"', self.page)
+        self.assertIn('nightPlan', self.page)
+        self.assertIn('roomLens', self.page)
+        self.assertIn('commons.wikimedia.org', self.page)
+
+    def test_cabinet_style(self):
+        self.manifest({'title':'Grand Prix', 'url':'https://example.com/', 'cabinet':'racing'})
+        self.assertEqual(self.create(self.root)[0]['cabinet'], 'racing')
+
+    def test_unknown_cabinet(self):
+        self.manifest({'url':'https://example.com/', 'cabinet':'unknown'})
+        self.create(self.root, fails=True)
+        self.assertFalse(self.out.exists())
+
     def test_discovery(self):
         game = self.root / 'game' / 'dist'
         game.mkdir(parents=True)

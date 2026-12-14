@@ -1,0 +1,23 @@
+{
+  "title": "Night Shift",
+  "projects": [
+    {
+      "title": "Redline",
+      "path": "race.html",
+      "kind": "game",
+      "color": "#ff583d"
+    },
+    {
+      "title": "Iris",
+      "path": "iris.html",
+      "kind": "app",
+      "color": "#60f1d2"
+    },
+    {
+      "title": "Moonshot",
+      "path": "moon.html",
+      "kind": "game",
+      "color": "#ff87c2"
+    }
+  ]
+}

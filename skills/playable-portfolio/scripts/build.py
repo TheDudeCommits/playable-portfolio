@@ -25,9 +25,6 @@ STATIC = MEDIA | VIDEO | {
     '.wgsl', '.glsl', '.vert', '.frag', '.br', '.gz', '.pck', '.unityweb'
 }
 PRIVATE = re.compile(r'(?:^|[_.-])(secrets?|credentials?|token|private|password|keyfile)(?:[_.-]|$)', re.I)
-DEMO = [('Redline', 'race', '#ff583d', 'game'),
-        ('Iris', 'iris', '#60f1d2', 'app'),
-        ('Moonshot', 'moon', '#ff87c2', 'game')]
 
 
 class PageTitle(HTMLParser):
@@ -180,6 +177,10 @@ def package(row, i, root, out, block):
         fallback = web(row['url'])
         props['url'] = row['url']
     props['title'] = label(row.get('title'), fallback)
+    if 'cabinet' in row:
+        if row['cabinet'] not in ('racing', 'orbit', 'keyboard', 'joystick'):
+            raise ValueError('Choose a racing, orbit, keyboard or joystick cabinet')
+        props['cabinet'] = row['cabinet']
     if 'color' in row:
         if not re.fullmatch(r'#[a-fA-F0-9]{6}', str(row['color'])):
             raise ValueError('Expected a six-digit hex color')
@@ -206,9 +207,7 @@ def build(args):
     src = args.source.resolve() if args.source else Path.cwd()
     if args.demo:
         src = ASSETS / 'examples'
-        data = {'title': 'Night Shift', 'projects': [
-            {'path': f'{key}.html', 'title': name, 'color': color, 'kind': kind}
-            for name, key, color, kind in DEMO]}
+        data = json.loads((src / 'catalog.json').read_text(encoding='utf-8'))
     elif args.url and not args.source:
         data = {'projects': []}
     else:

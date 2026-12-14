@@ -15,6 +15,9 @@
   const active = () => !session.open && !menu.open && !document.hidden;
   projects.forEach((p, i) => {
     p.color ||= colors[i % colors.length];
+    // Only the bundled single-file demo supplies these trusted inline pages.
+    if (p.local && p.example)
+      p.url = URL.createObjectURL(new Blob([p.example], { type: 'text/html;charset=utf-8' }));
   });
   const motion = () => stage?.update(active(), reduced.matches);
   function select(i) {
@@ -24,10 +27,8 @@
       (p.kind === 'app' ? 'Open ' : 'Play ') + p.title + (p.local ? '' : ' ↗');
     go.title = p.title;
   }
-  const position = (i) => Math.floor(i / 3) * 3 + [1, 0, 2][i % 3];
-  const order = projects.map((_, i) => i).sort((a, b) => position(a) - position(b));
   function shift(d) {
-    select(order[(order.indexOf(current) + d + order.length) % order.length]);
+    select(current + d);
     stage?.seek(current);
   }
   $('prev').onclick = () => shift(-1);
@@ -51,7 +52,8 @@
     // Local exports are trusted user projects. Remote URLs never get a frame.
     frame.src = p.url;
     frame.onload = () => {
-      if (!session.open) return;
+      if (!session.open || !frame.isConnected) return;
+      frame.focus({ preventScroll: true });
       try {
         frame.contentWindow.addEventListener(
           'keydown',
@@ -73,6 +75,7 @@
     session.showModal();
     motion();
     session.append(frame);
+    frame.focus({ preventScroll: true });
   }
   function dismiss() {
     if (!session.open) return;

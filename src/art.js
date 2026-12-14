@@ -55,173 +55,47 @@ window.roomArt = function (T) {
     c.fillStyle = color;
     c.fillText(msg, x, y, max);
   }
+  let grain;
   function noise(c, w, h, count) {
-    for (let i = 0; i < count; i++)
-      rect(c, i % 2 ? '#eefeff13' : '#11051a28', rnd() * w, rnd() * h, 1 + rnd() * 1.7, 1 + rnd());
-  }
-  function skyline(c, w, h) {
-    rect(c, gradient(c, h, '#0d0b27', '#1a1a48', '#794774', '#ed7865'), 0, 0, w, h);
-    glow(c, 0.75 * w, 0.42 * h, 0.37 * h, '#ff9871', 0.35);
-    disk(c, '#ffd38a', 0.75 * w, 0.42 * h, h * 0.093);
-    for (let k = 0; k < 3; k++) {
-      for (let x = -10; x < w; ) {
-        const ww = 20 + rnd() * 85,
-          y = h * (0.16 + 0.38 * rnd() + k * 0.195),
-          color = ['#2c2348', '#191836', '#0b1121'][k];
-        rect(c, color, x, y, ww, h);
-        rect(c, color, x + ww * 0.27, y - 16, ww * 0.42, 25);
-        if (rnd() > 0.72) {
-          rect(c, color, x + 9, y - 48, 3, 56);
-          disk(c, '#ff634c', x + 10, y - 48, 2);
-        }
-        for (let j = y + 7; j < h; j += 11)
-          for (let a = x + 4; a < x + ww - 7; a += 9) {
-            if (rnd() < 0.66) continue;
-            rect(
-              c,
-              ['#ffd1a5', '#be6670', '#95aedb', '#ffc457', '#514471'][Math.floor(rnd() * 5)],
-              a,
-              j,
-              5,
-              5,
-            );
-          }
-        if (rnd() < 0.5) {
-          const tint = rnd() < 0.5 ? '#ff374d' : '#0ed1e2';
-          c.shadowBlur = 11;
-          c.shadowColor = tint;
-          rect(c, tint, x + ww - 9, y + 15, 4, 58);
-          c.shadowBlur = 0;
-        }
-        x += ww + 3;
-      }
+    if (!grain) {
+      grain = document.createElement('canvas');
+      grain.width = grain.height = 192;
+      const g = grain.getContext('2d');
+      for (let i = 0; i < 3720; i++)
+        rect(g, i % 2 ? '#eefeff13' : '#11051a28', rnd() * 192, rnd() * 192, 1 + rnd() * 1.7, 1 + rnd());
     }
-    for (let y of [30, 110, 122]) {
-      c.strokeStyle = '#0c0d21';
-      c.lineWidth = 3;
-      c.beginPath();
-      c.moveTo(0, y);
-      c.quadraticCurveTo(w * 0.37, y + 180, w, y - 50);
-      c.stroke();
-    }
-    for (let i = 0; i < 1400; i++) {
-      const x = rnd() * w,
-        y = rnd() * h;
-      line(c, '#c8f4ff18', 1, x, y, x - 3, y + 9 + rnd() * 20);
-    }
-    noise(c, w, h, 12000);
-  }
-  const city = canvas(1536, 640, skyline);
-  const street = city.clone();
-  street.repeat.x = 0.56;
-  street.offset.x = 0.08;
-  function flyer(i) {
-    return canvas(352, 500, (c, w, h) => {
-      const a = i ? '#f24528' : '#194579';
-      rect(c, '#c78d57', 0, 0, w, h);
-      rect(c, pale, 5, 5, w - 10, h - 10);
-      rect(c, a, 15, 15, w - 30, h - 30);
-      if (i) {
-        disk(c, '#ffc951', 174, 220, 127);
-        for (let k = 0; k < 6; k++)
-          line(
-            c,
-            k % 2 ? ink : pale,
-            16,
-            20,
-            353 - 21 * k,
-            112,
-            234 - 21 * k,
-            244,
-            334 - 21 * k,
-            336,
-            195 - 21 * k,
-          );
-      } else {
-        for (let k = 0; k < 7; k++)
-          disk(c, [ink, '#da482c', '#ffc951', pale][k % 4], 160, 209, 134 - k * 19);
-        line(c, '#181528', 17, 308, 88, 308, 212, 231, 288);
-      }
-      type(c, i ? 'NIGHT RALLY' : '45 RPM', 176, 391, 54, 296, pale, true);
-      type(c, i ? 'F R I D A Y   •   2 2 0 0' : 'V I N Y L   N I G H T', 176, 447, 20, 288, pale);
-      noise(c, w, h, 24000);
-      for (let k = 0; k < 4; k++) disk(c, '#4a352d', 16 + (k % 2) * 320, 17 + (k >> 1) * 466, 6);
-    });
-  }
-  const flyers = [flyer(0), flyer(1)];
-  const soft = canvas(128, 128, (c) => {
-    glow(c, 64, 64, 64, '#ffffff', 0.33);
-    glow(c, 64, 64, 42, '#ffffff', 0.42);
-    glow(c, 64, 64, 22, '#ffffff', 0.48);
-  });
-  const shadow = canvas(128, 128, (c) => glow(c, 64, 64, 64, '#000000'));
-  function sign(name) {
-    return canvas(1536, 300, (c, w, h) => {
-      const msg = name.toUpperCase();
-      rect(c, '#170e1c', 0, 0, w, h);
-      for (const x of [0, 1305])
-        for (let y of [114, 150, 186]) {
-          glow(c, x + 110, y, 110, '#ff302e', 0.22);
-          line(c, '#e23129', 12, x, y, x + 229, y);
-          line(c, '#ffce80', 4, x, y, x + 229, y);
-        }
-      c.font = 'italic 900 166px "Arial Black",Arial,sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.shadowColor = '#ff251f';
-      for (const blur of [72, 36, 19, 5]) {
-        c.shadowBlur = blur;
-        c.strokeStyle = blur === 5 ? '#ffe8aa' : '#ff4731';
-        c.lineWidth = blur === 5 ? 4 : 11;
-        c.strokeText(msg, 765, 156, 976);
-      }
-      c.shadowBlur = 0;
-    });
-  }
-  function label(p, i) {
-    const a = p.color,
-      b = i % 3 === 1 ? ink : pale;
-    return canvas(768, 158, (c, w, h) => {
-      rect(c, gradient(c, h, b, i % 3 === 1 ? '#252337' : '#ffe4ad'), 0, 0, w, h);
-      const accent = i % 3 === 1 ? pale : ink;
-      for (let q = 0; q < 2; q++) {
-        c.save();
-        if (q) {
-          c.translate(w, 0);
-          c.scale(-1, 1);
-        }
-        if (i % 3 === 0) {
-          c.transform(1, 0, -0.38, 1, 0, 0);
-          for (let t = 0; t < 6; t++)
-            for (let j = 0; j < 6; j++) rect(c, (j + t) % 2 ? a : ink, t * 24, j * 28, 25, 29);
-        } else if (i % 3 === 1) {
-          for (let t = 0; t < 6; t++) {
-            c.strokeStyle = t % 2 ? a : '#28676b';
-            c.lineWidth = 7;
-            c.beginPath();
-            c.arc(-15, 80, t * 20, 0, Math.PI * 2);
-            c.stroke();
-          }
-        } else {
-          for (let t = 0; t < 4; t++) line(c, t % 2 ? a : ink, 18, t * 31 - 48, 175, t * 31 + 37, -10);
-        }
-        c.restore();
-      }
-      let title = p.title.toUpperCase();
-      if (title.length > 26) title = title.slice(0, 25) + '…';
-      type(c, title, 386, 80, 108, 508, a, true);
-      type(c, title, 381, 73, 108, 508, accent, true);
-      for (let y of [4, 149]) rect(c, a, 112, y, 544, 4);
-      noise(c, w, h, 3600);
-    });
+    c.save();
+    c.globalAlpha = Math.min(1, (count * 10) / (w * h));
+    c.fillStyle = c.createPattern(grain, 'repeat');
+    c.fillRect(0, 0, w, h);
+    c.restore();
   }
   function image(p, i) {
     const a = p.color;
     return canvas(560, 420, (c, w, h) => {
       rect(c, gradient(c, 290, '#0b1041', '#56365c', a), 0, 0, w, h);
       for (let j = 0; j < 105; j++) disk(c, pale, rnd() * w, rnd() * 166, rnd() * 1.5);
-      if (i % 3 === 0) {
+      if (i === 3) {
+        // A title-specific star field for stick cabinets with no cover.
+        glow(c, 241, 231, 209, a, 0.79);
+        const radius = 116;
+        for (let k = 0; k < 4; k++) {
+          c.beginPath();
+          c.lineWidth = k % 2 ? 3 : 6;
+          c.strokeStyle = k % 2 ? pale : a;
+          c.arc(280, 204, radius + k * 10, 0.464 * k, Math.PI * 1.37 + 0.474 * k);
+          c.stroke();
+        }
+        for (let j = 0; j < 112; j++) {
+          const r = 163 + rnd() * 156,
+            angle = rnd() * Math.PI * 2;
+          const x = 280 + r * Math.cos(angle),
+            y = 204 + r * Math.sin(angle);
+          line(c, j % 2 ? pale : a, 1.6, x, y, x + 20 * Math.cos(angle), y + 20 * Math.sin(angle));
+        }
+        type(c, Array.from(p.title)[0].toUpperCase(), 286, 201, 208, 197, ink, true);
+        type(c, Array.from(p.title)[0].toUpperCase(), 277, 192, 208, 197, pale, true);
+      } else if (i % 3 === 0) {
         disk(c, '#fff2ae', 278, 170, 94);
         for (let y = 155; y < 265; y += 10) rect(c, a, 175, y, 204, 1 + (y - 150) * 0.06);
         for (let j = 0; j < 85; j++) {
@@ -281,55 +155,324 @@ window.roomArt = function (T) {
       }
       rect(c, '#150a1fbe', 0, 360, w, 60);
       type(c, p.kind === 'game' ? 'P U S H   S T A R T' : 'O P E N   A P P', 280, 389, 19, 340, pale);
-      type(c, p.title.toUpperCase(), 280, 49, 38, 475, pale, true);
+      type(c, short(p.title).toUpperCase(), 280, 49, 38, 475, pale, true);
       noise(c, w, h, 3900);
     });
   }
-  const glass = canvas(384, 288, (c, w, h) => {
-    for (let y = 0; y < h; y += 3) rect(c, '#0f10322d', 0, y, w, 1);
-    c.save();
-    c.transform(1, 0, -0.68, 1, 0, 0);
-    rect(c, '#fff5d615', 30, 0, 106, 160);
-    rect(c, '#eef1ff13', 146, 0, 24, 182);
-    c.restore();
-    const g = c.createRadialGradient(192, 144, 89, 192, 144, 235);
-    g.addColorStop(0, '#14071400');
-    g.addColorStop(1, '#0b0611aa');
-    rect(c, g, 0, 0, w, h);
-  });
-  const coin = canvas(224, 108, (c, w, h) => {
-    rect(c, '#f2dba7', 0, 0, w, h);
-    rect(c, '#9f291d', 5, 5, w - 10, 29);
-    type(c, '1  P L A Y', 112, 21, 23, 194, pale);
-    type(c, '100 ¥', 112, 70, 71, 200, ink, true);
-    noise(c, w, h, 1100);
-  });
-  const grille = canvas(256, 88, (c, w, h) => {
-    rect(c, '#110e18', 0, 0, w, h);
-    for (let x = 5; x < w; x += 9)
-      for (let y = 6; y < h; y += 10) {
-        disk(c, '#514040', x, y, 3.8);
-        disk(c, '#070610', x, y - 1, 3.6);
+  const short = (s) => (s.length > 28 ? s.slice(0, 27) + '…' : s);
+  function sign(title) {
+    return canvas(1536, 320, (c, w, h) => {
+      rect(c, '#160d0d', 0, 0, w, h);
+      for (let i = 0; i < h; i += 13) rect(c, '#281015', 0, i, w, 4);
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      let lineText = short(title);
+      c.font = 'italic 900 204px "Georgia",serif';
+      for (const [width, shade, blur] of [
+        [15, '#7e0918', 36],
+        [10, '#ff2135', 14],
+        [6, '#ff4c64', 9],
+        [2.5, '#ffe7b2', 4],
+      ]) {
+        c.lineWidth = width;
+        c.shadowBlur = blur;
+        c.strokeStyle = shade;
+        c.shadowColor = '#ff1225';
+        c.strokeText(lineText, w / 2, 128, 1320);
       }
-  });
-  const stripe = canvas(512, 278, (c, w, h) => {
-    rect(c, '#130f1c', 0, 0, w, h);
-    for (let x = 0; x < w; x += 12) rect(c, '#28232c', x, 0, 7, h);
-    for (let j = 0; j < 3; j++)
-      line(
+      c.font = 'bold 42px sans-serif';
+      c.fillStyle = '#ffbe67';
+      c.shadowColor = '#ff3614';
+      c.shadowBlur = 18;
+      c.fillText('ゲ  ー  ム    セ  ン  タ  ー', w / 2, 270);
+      for (const y of [264, 275]) {
+        line(c, '#ff562f', 4, 230, y, 500, y);
+        line(c, '#ff562f', 4, 1036, y, 1306, y);
+      }
+    });
+  }
+  function marquee(p, index, picture) {
+    const k = index % 4;
+    return canvas(1024, 238, (c, w, h) => {
+      const a = p.color,
+        warm = k === 0 || k === 3,
+        base = warm ? '#f4deae' : '#151528';
+      rect(c, gradient(c, h, base, warm ? '#ffe8bd' : '#38295e', base), 0, 0, w, h);
+      for (let s = 0; s < 2; s++) {
+        c.save();
+        if (s) {
+          c.translate(w, 0);
+          c.scale(-1, 1);
+        }
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(242, 0);
+        c.lineTo(140, h);
+        c.lineTo(0, h);
+        c.closePath();
+        c.clip();
+        if (s) {
+          c.scale(-1, 1);
+          c.translate(-244, 0);
+        }
+        c.drawImage(
+          picture,
+          0,
+          picture.height * 0.207,
+          picture.width,
+          picture.height * 0.622,
+          0,
+          0,
+          274,
+          238,
+        );
+        c.restore();
+        c.save();
+        if (s) {
+          c.translate(w, 0);
+          c.scale(-1, 1);
+        }
+        for (let i = 0; i < 3; i++) line(c, [ink, a, '#f7b249'][i], 9, 239 + i * 9, 0, 137 + i * 9, h);
+        if (k === 0)
+          for (let j = 0; j < 14; j++)
+            for (let i = 0; i < 3; i++) rect(c, (j + i) % 2 ? ink : pale, j * 15, 191 + i * 15, 15, 15);
+        c.restore();
+      }
+      for (let y of [3, h - 9]) rect(c, warm ? '#552a18' : a, 0, y, w, 6);
+      const title = short(p.title).toUpperCase();
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.font =
+        (k === 0 ? 'italic ' : '') +
+        '1000 ' +
+        (title.length > 10 ? 111 : 139) +
+        'px "Arial Black", Impact, Arial, sans-serif';
+      const max = title.length > 10 ? 714 : 616;
+      const print = (x, y, col, r = 0) => {
+        c.fillStyle = c.strokeStyle = col;
+        c.lineWidth = r;
+        if (r) c.strokeText(title, x, y, max);
+        else c.fillText(title, x, y, max);
+      };
+      print(520, 132, ink, 13);
+      print(514, 121, warm ? ink : a, 14);
+      print(514, 121, warm ? pale : '#12132b', 6);
+      print(514, 121, warm ? '#a92522' : '#fff2cc');
+      type(
         c,
-        ['#c53e2a', '#ed8b3e', pale][j],
-        12,
-        0,
-        123 + j * 18,
-        232,
-        123 + j * 18,
-        360,
-        60 + j * 18,
-        w,
-        60 + j * 18,
+        '★   ' +
+          (p.kind === 'game' ? 'A R C A D E   S E R I E S' : 'S T U D I O   S E R I E S') +
+          '     ' +
+          String(index + 1).padStart(2, '0') +
+          '   ★',
+        512,
+        26,
+        16,
+        407,
+        warm ? ink : pale,
       );
-    noise(c, w, h, 3200);
-  });
-  return { city, street, flyers, sign, image, label, glass, grille, soft, shadow, coin, stripe, rnd };
+      noise(c, w, h, 23360);
+    });
+  }
+  function jacket(p, i, cover) {
+    return canvas(384, 768, (c, w, h) => {
+      rect(c, '#171425', 0, 0, w, h);
+      c.save();
+      c.beginPath();
+      c.moveTo(0, 140);
+      c.lineTo(w, 22);
+      c.lineTo(w, 391);
+      c.lineTo(0, 594);
+      c.closePath();
+      c.clip();
+      c.drawImage(cover, -135, 28, 648, 534);
+      c.restore();
+      for (let j = 0; j < 4; j++) {
+        const y = 611 + 22 * j;
+        line(c, [p.color, pale, '#bd5a27', p.color][j], 14, -10, y, w + 12, y - 205);
+      }
+      type(c, short(p.title).toUpperCase(), 184, 674, 52, 322, pale, true);
+      type(c, '0' + (1 + i) + '  •  100  YEN', 184, 723, 17, 220, p.color);
+      for (let j = 0; j < 1000; j++) {
+        const x = rnd() * w,
+          y = rnd() * h;
+        rect(c, '#efdfbd19', x, y, 1, rnd() * 13);
+      }
+      noise(c, w, h, 18711);
+    });
+  }
+  const slogans = {
+    hifi: ['S T E R E O    •    H I – F I', '#2e2726', '#dcbc85'],
+    rail: ['東  京   •   み  ど  り  の  窓  口', '#265044', '#dbc997'],
+    hobby: ['星 空  ホ ビ ー   •   H O B B Y   C L U B', '#eef0d4', '#203465'],
+    price: ['玩 具    ¥  2 8 0 0', '#f7dd99', '#af2c16'],
+    gacha: ['★   カ プ セ ル   •   100 円   ★', '#c02419', '#ffe8be'],
+    monitor: [
+      'POWER     ▪     RGB      MONITOR    15.7 kHz          ◉   HOLD        ◉   COLOR',
+      '#131112',
+      '#dfbc93',
+    ],
+    exit: ['←   出 口      E X I T', '#14352a', '#ffeec9'],
+    number: ['営業中', '#a5291c', '#ffdda1'],
+    warning: ['⚡', '#fbc055', ink],
+    plate: ['T O K Y O', '#efd4ac', ink],
+    dial: ['120', '#171526', '#ffda8a'],
+    push: ['PUSH', '#fd4b15', '#fff6bc'],
+    mark: ['R', '#1e181b', '#fab946'],
+    house: ['お忘れ物にご注意', '#164041', '#f6e5b8'],
+    notice: ['両 替 機   ▸    C H A N G E', '#7d241b', '#fff0d0'],
+    soda: ['アイスコールド    冷たい', '#c32321', pale],
+    digits: ['¥   1 2 0', '#130e0c', '#ef6d1d'],
+    exchange: ['¥    C H A N G E', '#ffa059', '#5b2015'],
+    spine: ['●    GAME   JOURNAL       1993.  07       ■    VOL.  3', '#ded2a1', '#39292c'],
+    serial: ['JP   •   3921-14      15.7 kHz', '#16141b', '#e1c395'],
+  };
+
+  function label(name) {
+    if (name === 'cloth')
+      return canvas(420, 584, (c, w, h) => {
+        rect(c, '#122335', 0, 0, w, h);
+        for (let i = 0; i < 61; i++) rect(c, i % 6 ? '#aeaeae' : '#555473', i * 7, 0, i % 6 ? 2 : 5, h);
+        noise(c, w, h, 18000);
+      });
+    if (name === 'soda2')
+      return canvas(364, 442, (c, w, h) => {
+        rect(c, '#ad251b', 0, 0, w, h);
+        disk(c, '#ffe2ac', 170, 210, 123);
+        for (let j = 0; j < 13; j++)
+          line(c, j % 2 ? '#ff9526' : '#ee2c1c', 19, 0, 185 + 32 * j, 354, -23 + 32 * j);
+        c.save();
+        c.translate(190, 221);
+        c.rotate(-0.291);
+        type(c, 'SODA', 2, 8, 115, 330, '#731721', true);
+        type(c, 'SODA', 0, 0, 115, 326, pale, true);
+        c.restore();
+        type(c, 'ミ ッ ク ス ソ ー ダ', 182, 364, 30, 320, pale);
+        type(c, '1 9 8 9      /      東  京', 182, 409, 18, 215, pale);
+        noise(c, w, h, 9314);
+      });
+    if (name.startsWith('can'))
+      return canvas(64, 128, (c, w, h) => {
+        rect(c, ['#c82616', '#ef9a27', '#17498b', '#e8ddb6', '#267449'][+name.at(-1)], 0, 0, w, h);
+        disk(c, pale, 32, 55, 27);
+        type(c, ['梅', '橙', '氷', '茶', '緑'][+name.at(-1)], 31, 56, 36, 53, ink);
+        type(c, 'SAKE', 32, 102, 12, 57, pale);
+      });
+    if (name.startsWith('deck'))
+      return canvas(768, 282, (c, w, h) => {
+        const k = +name.at(-1);
+        rect(c, ['#cc893d', '#152842', '#b6b8a2', '#175345'][k], 0, 0, w, h);
+        for (let i = 0; i < 4; i++) {
+          line(
+            c,
+            [ink, pale, '#b32c16', ink][i],
+            9,
+            -5,
+            263 - i * 12,
+            182,
+            263 - i * 12,
+            266,
+            202 - i * 12,
+            w,
+            202 - i * 12,
+          );
+          line(c, [ink, pale, '#b32c16', ink][i], 6, 0, 16 + i * 8, w, 16 + i * 8);
+        }
+        for (let s = 0; s < 2; s++) {
+          type(c, s ? 'P L A Y E R   2' : 'P L A Y E R   1', 174 + s * 393, 69, 16, 193, pale);
+          if (k === 0)
+            for (let j = 0; j < 18; j++)
+              for (let x = 0; x < 2; x++)
+                rect(c, (j + x + s) % 2 ? pale : ink, 2 + j * 43, 111 + x * 32, 43, 32);
+        }
+        noise(c, w, h, 8720);
+      });
+    if (name === 'dialRadio')
+      return canvas(480, 98, (c, w, h) => {
+        rect(c, '#291711', 0, 0, w, h);
+        for (let k = 1; k < 100; k++) rect(c, '#e6b86c', k * 4.8, 16, 2, k % 5 ? 14 : 28);
+        type(c, 'FM   76   80    84    88     90  MHz', 240, 71, 26, 430, '#feb656');
+        rect(c, '#fa4416', 342, 9, 4, 77);
+      });
+    if (name === 'coin' || name === 'service' || name.startsWith('guide')) {
+      const coin = name === 'coin',
+        guide = name.startsWith('guide');
+      return canvas(512, guide ? 92 : 218, (c, w, h) => {
+        rect(c, '#f2d9a4', 0, 0, w, h);
+        rect(c, '#9d2f21', 5, 6, w - 10, h * 0.29);
+        type(
+          c,
+          coin
+            ? '1    P   L   A   Y'
+            : guide
+              ? '遊 び 方     P L A Y    G U I D E'
+              : '製 造 番 号     •     S E R V I C E',
+          256,
+          h * 0.177,
+          h * 0.2,
+          468,
+          pale,
+        );
+        type(
+          c,
+          coin
+            ? '100 円'
+            : guide
+              ? [
+                  '◀   DRIVE   ▶    GAS    /    BRAKE',
+                  '◀   MOVE   ▶     1   2   3   ACTION',
+                  'TRACK BALL   •   SELECT   •   START',
+                  '1P     PUSH   START      2P',
+                ][+name.at(-1)]
+              : 'AC 100V    •   50 / 60 Hz',
+          256,
+          h * 0.66,
+          h * (coin ? 0.64 : 0.31),
+          455,
+          ink,
+          true,
+        );
+        if (!coin && !guide) type(c, 'NO.    1 8 1 9 3     –     S E R I E S  4', 256, 194, 23, 401, ink);
+        noise(c, w, h, 8000);
+      });
+    }
+    const [word, bg, fg] = slogans[name] || ['TOKYO', '#1e1729', pale];
+    if (name === 'manga' || name === 'coffee')
+      return canvas(72, 432, (c, w, h) => {
+        const str = name === 'coffee' ? '珈琲' : '漫画文庫';
+        rect(c, name === 'coffee' ? '#7a2813' : '#bf1a15', 0, 0, w, h);
+        for (let i = 0; i < str.length; i++)
+          type(c, str[i], 36, ((i + 0.5) * h) / str.length, 65, 65, pale);
+      });
+    if (name === 'redLamp')
+      return canvas(208, 310, (c) => {
+        rect(c, '#ed5423', 0, 0, 208, 310);
+        type(c, '祭', 106, 143, 190, 187, '#3c1110');
+        line(c, '#481316', 5, 26, 253, 180, 253);
+      });
+    const v = name === 'number';
+    const w = v ? 206 : 486,
+      h = v ? 351 : name === 'monitor' ? 36 : 145;
+    return canvas(w, h, (c) => {
+      rect(c, bg, 0, 0, w, h);
+      c.lineWidth = 4;
+      c.strokeStyle = fg;
+      c.strokeRect(7, 7, w - 14, h - 14);
+      if (v) {
+        for (let k = 0; k < 3; k++) type(c, word[k], 103, 66 + 107 * k, 91, 147, fg);
+      } else type(c, word, w / 2, h * 0.51, h * 0.61, w * 0.88, fg);
+      noise(c, w, h, 2911);
+    });
+  }
+  function mount(img) {
+    // Keep the whole cover visible, including portrait screenshots.
+    return canvas(960, 693, (c, w, h) => {
+      const s = Math.min(w / img.width, h / img.height);
+      rect(c, '#0b0912', 0, 0, w, h);
+      c.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
+    });
+  }
+  return { label, marquee, jacket, sign, image, mount };
 };
